@@ -1,0 +1,2 @@
+# Only needed to rebuild the site (python _build/build.py). Running it (python server.py) needs nothing extra.
+pymupdf>=1.23

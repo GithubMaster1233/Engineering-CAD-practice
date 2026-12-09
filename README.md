@@ -1,0 +1,107 @@
+# Engineering CAD training site
+
+A self-paced training site for the Science Olympiad **Engineering CAD** event (Division C, Onshape). It takes
+a novice to state level in 52 numbered days of about 2–2.5 hours each, with:
+
+- **Calendar:** Day 1 to Day 52. 43 days have a full test (40 different tests, some with no public answer key, plus 3 benchmark retests done again from a fresh copy at a faster clock); the rest are practice-part days. Test levels come from measuring each answer-key model's geometry, and library tests are rated below invitationals of the same size. Practice parts include Model Mania Phase 2 drawings, which edit an earlier Phase 1 part. Each day has timed blocks: full invitational and Practice Exam Library
+  tests, plus single practice parts. They get a little harder every day, and the last two weeks run at the
+  real 50-minute tournament limit. Start whenever you like. The next day opens when you finish the one
+  before.
+- **Answer checking:** enter your mass and center of mass, in any units, and the site checks them against
+  the answer key.
+- **Tournament runs:** any full test can be run as one 50-minute sitting: a countdown you can't pause,
+  no answer checking, answer key or tutor until you turn in, then a score sheet using the official
+  Science Olympiad formulas (100 points per part by mass error, 100 for the assembly's center of mass). Analytics keeps the history of every run.
+- **ELO rating:** your rating moves with your first ranked attempt at each question. It shows your weakest
+  categories and runs a spaced-repetition Review Lab for misses.
+- **CAD Academy:** 37 short lessons with step-by-step Onshape instructions, practice questions and a quiz.
+  Together they cover every technique used in the calendar's tests.
+- **Claude tutor:** optional. It needs your own Anthropic API key, which stays in your browser.
+- **Accounts:** username and password accounts saved by the included server, so progress follows you
+  between browsers and devices.
+
+## Run it
+
+You need [Python 3.8+](https://www.python.org/downloads/). Nothing else is required to run the site.
+
+```
+git clone <this repository>
+cd <the folder>
+python server.py
+```
+
+Then open <http://localhost:8766> and create an account.
+
+- `python server.py --port 9000` uses another port.
+- `python server.py --host 0.0.0.0` lets other devices on your network (a teammate's laptop, your phone)
+  use it at `http://<your computer's address>:8766`. It's plain HTTP, so only do this on a network you trust.
+
+Accounts and progress are saved in `server_data/`, next to `server.py`. Back that folder up to keep
+everyone's progress. Passwords are stored only as salted PBKDF2-SHA256 hashes. The `server_data/` folder is
+in `.gitignore`, so it never gets committed.
+
+### Without the server
+
+The site also works as plain static files: GitHub Pages, any static host, or opening `index.html`
+directly. In that mode there's no account server. The site falls back to browser-only profiles with no
+password, kept in that browser's localStorage. **Settings → Export / Import progress** moves progress
+between browsers.
+
+## Deploy on Vercel
+
+The site is plain static files (the generated HTML, `assets/` and `data/`), so Vercel serves it with no build step:
+
+1. Push this repository to GitHub.
+2. On vercel.com: **Add New → Project**, import the repository, leave **Framework Preset** on *Other* and the build
+   and output settings empty, then **Deploy**.
+
+`vercel.json` pins the project to static hosting, and `.vercelignore` keeps `server.py`, the build tooling and
+`server_data/` out of the upload. On Vercel there is no account server, so profiles and progress are saved in each
+visitor's browser (the Account page says so). Tournament PDF packets aren't in the repository (they're copyrighted);
+session pages link to the drawings online instead.
+
+To change the content, edit `_build/build.py` or `_build/content.py`, run `python _build/build.py` locally, commit the
+regenerated pages and push: Vercel redeploys on every push.
+
+## Tournament drawings
+
+Invitational drawing packets belong to the tournaments that wrote them, so this repository doesn't include
+them (`_build/src/` and `pdf/` are ignored). Every test still works through its Onshape documents and
+answer keys. Where a test is drawn in a PDF packet, its session page says which file to download and
+where to save it:
+
+1. Get the packet. The Science Olympiad [Test Exchange](https://scioly.org/tests) has most invitationals.
+2. Save it in `_build/src/` under the name the session page shows, for example `_build/src/atx.pdf`.
+3. Rebuild (below).
+
+Practice Exam Library tests, Weekday Weekend, Model Mania and the Onshape speed challenge are linked from
+their original sites, not copied.
+
+## Change or rebuild the site
+
+The pages are generated. Edit the sources in `_build/`, then rebuild:
+
+```
+pip install -r requirements.txt     # PyMuPDF, only needed for rebuilding
+python _build/build.py
+```
+
+- `_build/build.py`: tests, practice parts, the calendar planner and every page writer.
+- `_build/content.py`: Academy lessons and quizzes, Practice Exam Library answer keys, resources.
+- `assets/`: the engine (`core.js`), page scripts (`app.js`, `pages.js`, `tutor.js`) and `style.css`.
+- `server.py`: the web server and account API (standard-library Python).
+
+`_build/README.txt` explains how the calendar, ratings and spoiler protection work.
+
+## License
+
+The site's code and written content are under the [MIT License](LICENSE). Tournament drawings, Practice
+Exam Library documents, Weekday Weekend and Model Mania drawings belong to their own authors and aren't
+covered: this project only links to them.
+
+## Privacy
+
+- Progress is stored on the server you run (or in your browser without one).
+- The Claude tutor sends your question straight from your browser to Anthropic with your own API key. That
+  key is never sent to the server or included in exports.
+- No analytics and no third-party trackers.

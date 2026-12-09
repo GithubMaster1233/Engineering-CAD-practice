@@ -1,0 +1,121 @@
+Engineering CAD training site
+==============================
+
+Open it:  python server.py   then visit http://localhost:8766   (see ../README.md for options)
+(server.py serves the site, tells the browser not to reuse stale pages after a rebuild, and runs the
+account API: password accounts whose progress is saved in server_data/. _build/serve.py still works and
+just runs server.py. Opening index.html directly or from a static host also works: the site then falls
+back to browser-only profiles in localStorage.)
+
+Rebuild after editing:  python -E -P "_build\build.py"
+The build prints the schedule (day, level, target multiplier, minutes, blocks) and stops with an error if
+day levels ever go down, a day falls outside 105-180 min, or the calendar isn't exactly NDAYS (52) days.
+
+Files
+  _build/build.py     tests (TESTS), Weekday Weekend parts (WDWE), the schedule, and every page writer
+  _build/content.py   Model Mania parts (MM), the Onshape challenge (SPEED), Practice Exam Library (PEL),
+                      per-part difficulty notes for tournament tests (PDIFF), CAD Academy lessons + quizzes
+                      (ACADEMY + ACADEMY_MORE: 37 lessons; LESSON_TESTS maps each lesson to the tests that use it) and the Resources page links (RESOURCES)
+  data/days.js        the generated calendar
+  data/catalog.js     the generated question library: every test part, assembly COM and practice part with
+                      difficulty level (1-10), confidence, explanation, skills, categories, expert minutes,
+                      answer key and where it sits in the calendar
+  assets/core.js      engine: answer checking, ELO, Review Lab spacing, error log, stats, settings, accounts,
+                      and the server sync (live ecad-* keys upload a few seconds after a change; a newer
+                      copy from another device is merged in with a three-way merge per key)
+  ../server.py        web server + account API: /api/register, login, logout, me, password, delete, progress
+  assets/app.js       calendar day + session pages (timer, checking, "Finish as is", ranked recording)
+  assets/pages.js     dashboard, practice builder + library, session runner, Review Lab, error log,
+                      analytics, academy, settings, account
+  assets/tutor.js     Claude tutor (loaded only when opened)
+  account.html        server accounts, or browser-only profiles when there is no server
+  assets/style.css    all styling (dark by default)
+
+How the calendar is made
+  - 52 numbered days (NDAYS), Day 1 .. Day 52, with no calendar dates: the student starts whenever they like and
+    the "current day" is the first one not finished (core.js E.curDay). Pages live in days/day-01 .. day-52.
+    Block ids still look like 2026-12-19-b1 (ID_EPOCH in build.py) because saved progress is keyed on them.
+  - Each day is 85-160 min of timed modeling + 35 min review. In the last FINAL_DAYS (14) days a
+    full test's target never exceeds its 50-min tournament limit.
+  - Full tests (tournament + Practice Exam Library) are sorted by level. Days without one come first,
+    alternating with test days; after that every day has a full test (30 tests: the last 12 days all
+    have one). Practice parts (Weekday Weekend difficulty >= 3, Model Mania, the Onshape challenge) are
+    sorted by level and split across days by a DP that keeps every day's total in range. Day chunks are
+    then ordered by level.
+  - Only tests you can finish completely are included. EXCLUDED in build.py lists the ones left out and
+    why: the Phone Stand, Small Clamp, Bevel Gearbox and Toggle Clamp drills (provided parts only existed
+    in the tournament's Onshape classroom), the Nail Clipper (an undrawn "given" split ring) and WhaleSO
+    (private document). Every other test's provided parts were checked to load from its public
+    document. The 17 Practice Exam Library tests were checked signed in to Onshape on 2026-12-08: every
+    provided part loads, and PEL_DATA in content.py holds their real parts, materials and answer-key masses
+    and assembly COMs (read from each answer-key document's Mass properties). If Onshape changes a key
+    document, recheck it there and update PEL_DATA.
+  - Target = expert time x the DAY's multiplier, which shrinks from 3.0 (Day 1) to 1.3 (Day 52), so the clock
+    tightens every day; in the last FINAL_DAYS a full test is also capped at its 50-min limit. build() asserts that
+    day levels never go down and the multiplier never goes up.
+  - Retests: only RETESTS (3 benchmark keyed tests: colthornet, ggso, carmel), placed RETEST_BUMP (1.5) levels above the
+    original so they come 2-3 weeks later at a faster clock. They reuse the test's questions, so they never change ELO.
+    Kept rare on purpose: tournaments never repeat a test.
+  - Days without a full test are spread evenly before the final FINAL_DAYS and planned PRACTICE_PAD minutes longer,
+    so they stay near 2 hours once retimed.
+  - Model Mania Phase 2 (MM_P2 in content.py): each edits its Phase 1 part; plan() swaps the two if Phase 2 would come first.
+  - RERATE (build.py): levels blended from the answer-key geometry (faces and surface types per modeled part, via
+    Onshape bodydetails) with the earlier level; library tests then drop LIB_DISCOUNT (0.7). Tests under level 2.5
+    after that are in EXCLUDED as too easy (oakbox, hylas, miniphone, pel_caution, pel_signpost, pel_testtube).
+  - Tests with no public key (mason, iolani, cornell) are self-check: parts are 'per drawing' with no key.
+  - EXTRA (content.py): hard single parts from TooTallToby (free tier) and a CSWP practice exam; levels estimated.
+  - Tests added 2026-12-09 from public Onshape answer keys: oakbox, crank, hatch, purdue26, boom, ggso, greatoak, rickards
+    (levels are estimates, conf 0.4). purdue26's key is the median of three competitors' models, not an official key.
+  - Practice parts start at Weekday Weekend difficulty WD_MIN = 4 and the clock at M_START = 3.0x, so the first
+    weeks are harder than the original 3 and 4.0x.
+  - Levels: MEASURED in build.py re-rates 21 tests from their answer-key models (Onshape feature lists read
+    2026-12-09; formula in the comment there). Not measured yet: miniphone, hh26, rsoi, mit, pel_toggle (Onshape
+    API rate limit), and cu, uc, atx, mvso (no model with history). Day level = expert-time-weighted item level.
+  - Calendar blocks are ranked: the first finished attempt changes ELO. "New attempt" is practice only.
+
+Ratings (core.js)
+  - Start 700. Question rating = 500 + 140 x level. K = 48 for the first 15 rated questions, then 32.
+  - Score: correct and not revealed = 1 - 0.15 per extra try (min 0.4), lowered if slower than target,
+    then reduced by the Claude help deduction (levels 0-4: 0/10/25/50/100%).
+  - Protection: only the first ranked attempt per question counts; anything under 20% of expert time
+    isn't rated; at most 5 rated questions a day that sit 300+ below your rating; practice is unrated.
+  - Removed on 2026-12-08 as not helping a student improve: achievements, bookmarks and collections,
+    the admin overrides for levels/keys, and dashboard reminders. Old ecad-bm / ecad-col / ecad-ovr
+    keys in a browser are simply ignored.
+
+Spoiler protection
+  - Almost every question is scheduled on a calendar day. Automatic picks (dashboard, quick ranked set,
+    practice builder, Review Lab "similar", Academy practice) only use questions on days up to the current one (the first unfinished day) or
+    that aren't in the calendar. Starting an upcoming one by hand asks first. Peeking at a ranked block's
+    drawings or resetting it mid-attempt makes that first attempt unrated.
+
+Accounts
+  - With server.py: username + password accounts (server_data/users.json, PBKDF2 hashes), sessions in an
+    HttpOnly SameSite=Strict cookie, progress in server_data/progress/<user>.json (+ .previous.json, one
+    step of undo). cadsrv in localStorage records whose data the live keys are and the last synced revision.
+    The first sign-in offers to add browser-only progress; anything declined stays as a browser-only profile
+    (or cadsrv-guest) that the account page can add later.
+  - Without a server (static hosting or file://), the browser-only profiles below are used:
+  - Local profiles, no server and no password (a password checked in the page could be bypassed).
+  - The signed-in account's data is the live ecad-* / ecad:* keys; other accounts are packed into
+    cadacct:<id>, and the list is in cadacct. Theme and menu state are shared by the device.
+  - The first account keeps any progress made before accounts existed. Export/Import moves one account's
+    progress between computers (the API key is never exported, and an import keeps the current key).
+
+Claude tutor
+  - Uses YOUR Anthropic API key (Settings page), called from the browser with the official SDK
+    (loaded from esm.sh). Model claude-opus-5-5, streamed, with server-side refusal fallbacks.
+  - The key stays in this browser and is left out of progress exports. Usage cost is tallied on the
+    Analytics page.
+
+Add a test
+  1. If it has a drawing PDF, copy it into _build\src\ (short name, e.g. state.pdf) and use
+     viewer=dict(mode="pdf", pages=[("state", 0), ("state", 1), ...]).
+     Onshape-only tests: viewer=dict(mode="links"). Google Doc or Drive folder: viewer=dict(mode="embed", src=...).
+  2. Add an entry to TESTS: level, expert, parts (name, mat, optional key=(mass, "lb"|"oz"|"g"|"kg")),
+     asm=dict(key=dict(com=(x,y,z), unit="in"|"mm", mass=optional), note=...) or asm=None + noasm text,
+     links [(label, url, "start"|"test"|"key"|"drawings")], and a setup checklist.
+     Optional: add per-part (level, note) pairs to PDIFF in content.py for better classification.
+  3. Run build.py. The test is placed by level and the calendar rebalances (still NDAYS days).
+
+Back up progress with "Export progress" on the dashboard, Settings or Account page.

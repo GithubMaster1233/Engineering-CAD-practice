@@ -1,0 +1,9 @@
+# Vercel serves this site as plain static files. Keep the local server, the build tooling and anything private out
+# of the deployment (server.py + requirements.txt would otherwise look like a Python app to Vercel).
+server.py
+requirements.txt
+server_data/
+_build/
+pdf/
+README.md
+LICENSE

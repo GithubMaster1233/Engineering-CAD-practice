@@ -1,0 +1,14 @@
+# Accounts and progress saved by server.py: private, never commit
+server_data/
+
+# Tournament drawing packets (third-party copyrighted material) and the PDFs built from them.
+# See README.md, "Tournament drawings".
+_build/src/
+pdf/
+
+# Python / OS clutter
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+desktop.ini

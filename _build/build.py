@@ -612,6 +612,8 @@ def r5(x):
     return int(max(10, 5 * round(x / 5)))
 
 
+DAY_ADD = {2: ["049"]}   # day number -> extra practice parts (user request 2026-12-09: one more practice part on day 2)
+
 def plan():
     """Full tests go in level order: every other day at first, then every day to the end (see slots below).
     Single practice parts, also in level order, are split into NDAYS consecutive groups that top each day up to
@@ -687,6 +689,12 @@ def plan():
             (k1, i1), (k2, i2) = pos[pid], pos[pre_id]
             chunks[k1][i1], chunks[k2][i2] = chunks[k2][i2], chunks[k1][i1]
     assert not bad, f"Phase 2 before Phase 1: {bad}"
+    # Hand-picked extra parts for particular days (on top of the planner's choice), added after the days are ordered.
+    for dn, pids in DAY_ADD.items():
+        for pid in pids:
+            assert all(x.get("part") != pid for ch in chunks for x in ch), f"{pid} is already on the calendar"
+            P = PARTS[pid]
+            chunks[dn - 1].append(dict(kind="part", part=pid, level=P["level"], expert=P["expert"], mult=0, target=0))
     # Every item's time allowance comes from the day it landed on, so the clock tightens every single day.
     for k, chunk in enumerate(chunks):
         m = mult(k / (N - 1))

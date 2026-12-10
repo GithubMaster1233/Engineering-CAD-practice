@@ -996,7 +996,7 @@ def shell(title, body, depth, extra_head="", page="", cur=None):
 <body data-page="{page}">
 <header class="topbar">
   <button class="icon-btn nav-btn" aria-label="Show or hide the menu" data-act="nav">&#9776;</button>
-  <a class="brand" href="{up}index.html"><span class="mk lav">ECAD</span></a>
+  <a class="brand" href="{up}index.html" aria-label="Engineering CAD home"><span class="mk lav"><span class="brand-full">Engineering CAD</span><span class="brand-short">ECAD</span></span></a>
   <div class="topbar-right">
     <a class="acct-pill" id="top-acct" href="{up}account.html" title="Your account"><span class="acct-av">+</span><span class="acct-name">Create account</span></a>
     <a class="pill pill-ghost elo-pill" id="top-elo" href="{up}analytics.html" title="Overall rating">ELO —</a>

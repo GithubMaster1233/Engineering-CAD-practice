@@ -65,7 +65,10 @@ hr { border: 0; border-top: 1px dashed var(--dash); }
 .topbar { position: sticky; top: 0; z-index: 30; height: var(--top); display: flex; align-items: center; gap: 14px; padding: 0 18px;
   background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(8px); border-bottom: 1px dashed var(--dash); }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--ink-strong); font-weight: 800; font-size: 1.15rem; text-decoration: none !important; }
-.brand .mk { font-size: 1.05rem; font-weight: 800; }
+.brand .mk { font-size: 1.05rem; font-weight: 800; white-space: nowrap; }
+.brand-short { display: none; }
+@media (max-width: 600px) { .brand-full { display: none; } .brand-short { display: inline; } }   /* phones: short name */
+@media (max-width: 480px) { .topbar { gap: 8px; padding: 0 10px; } .topbar-right { gap: 6px; } }
 .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
 .app { display: grid; grid-template-columns: var(--nav) minmax(0, 1fr); min-height: calc(100vh - var(--top)); }
 .content { min-width: 0; }

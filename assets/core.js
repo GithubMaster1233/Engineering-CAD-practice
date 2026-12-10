@@ -126,11 +126,13 @@
       if (!(u in seen)) seen[u] = fetch(u, { method: 'HEAD' }).then(function (r) { return r.status !== 404; }).catch(function () { return true; });
       seen[u].then(function (ok) {
         if (ok) return;
-        a.setAttribute('href', 'https://scioly.org/tests');
-        a.title = 'This online copy has no tournament packets: download it from the Science Olympiad Test Exchange.';
+        var to = a.getAttribute('data-online'), what = a.getAttribute('data-online-title') || 'Science Olympiad Test Exchange';
+        if (!to) { to = 'https://scioly.org/tests'; what = 'Science Olympiad Test Exchange'; }
+        a.setAttribute('href', to); a.setAttribute('rel', 'noopener');
+        a.title = 'This online copy has no tournament packets: get the drawings from ' + what + '.';
         var b = a.querySelector('b'), sub = a.querySelector('.rc-txt span');
-        if (b) b.textContent = 'Drawings (Test Exchange) ↗'; else a.textContent = 'Drawings packet: Science Olympiad Test Exchange ↗';
-        if (sub) sub.textContent = "Download this tournament's test from the Test Exchange; the timed page lets you open it in place.";
+        if (b) b.textContent = 'Drawings ↗'; else a.textContent = 'Drawings: ' + what + ' ↗';
+        if (sub) sub.textContent = what + '. ' + (a.getAttribute('data-online-note') || '');
       });
     });
   })();

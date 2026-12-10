@@ -127,3 +127,11 @@ Online accounts (Supabase), added 2026-12-09:
     delete_my_account RPCs, RLS). core.js tries server.py's /api/status first and only then uses Supabase.
   - Email links (confirm / reset) land on the Site URL with tokens in the hash; cloud.js takes them and sends a
     reset on to account.html ("Set a new password").
+
+Access check, 2026-12-09: every test must be reachable from the hosted site.
+  - ONLINE (build.py): a public source for each test drawn in a PDF packet (soinc.org folders, Onshape drawing tabs,
+    Test Exchange pages). The build fails if a PDF-packet test has no entry. On the hosted copy, core.js swaps
+    packet links for ONLINE's first source and the timed page lists them all.
+  - Columbia (cu) is in EXCLUDED: its drawings aren't published anywhere public.
+  - Practice Exam Library documents open only for signed-in Onshape users (anonymous API: 403). Purdue's drawings
+    moved to the Test Exchange because the competitor document is no longer public.

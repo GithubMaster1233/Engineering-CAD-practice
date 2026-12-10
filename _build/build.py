@@ -255,9 +255,9 @@ TESTS = {
    parts=[dict(name="Blades", mat="Aluminum - 1100", key=(169.637, "g")), dict(name="Pin", mat="Aluminum - 6061", key=(11.4879, "g")),
           dict(name="Lever", mat="Brass", key=(233.649, "g"), tol=0.03)],
    asm=dict(key=None, note="No assembly key: the three reference models don't share one placement. Compare your assembly with the exam's assembly drawing."),
-   links=[("Exam PDF (in a competitor's public document)", od("88635d5f305aa7c6e068179e", "7b3ac98c7b44c3585cecd828", "8f809449d5e0d78de758eeaa"), "drawings"),
+   links=[("Exam PDF on the Science Olympiad Test Exchange (free scioly.org account)", "https://scioly.org/tests/7cxmATRCtsw", "drawings"),
           ("Reference model (a competitor's solution)", od("a34977f9a3d59a6aa836193e", "b9afa6d50da1408c5480184b"), "key")],
-   setup=["Open the exam PDF tab only (the part studios in that document are a competitor's answers). Model in a new document of your own.",
+   setup=["Download the exam PDF from the Test Exchange (Drawings card above). Model in a new document of your own.",
           "Name the parts Blades, Pin and Lever, set each material from the drawing, then assemble them."],
    skills=["Fan blades: one blade, then a circular pattern", "Three materials (two aluminums, brass)", "Reading a full tournament exam packet"],
    tips=["Keys are the median of three independent student models: Blades and Pin agreed within 1%, the Lever within 4%, so the Lever check is looser (±3%).",
@@ -531,6 +531,7 @@ EXCLUDED = {
     "boyce": "The base, handle, stopper pin, long linkage pin and screw were provided only in the tournament's Onshape classroom.",
     "purdue": "The assembly includes a 'given' split ring that has no drawing and isn't in any public document.",
     "whaleso": "The test document is private, so the parts can't be seen at all.",
+    "cu": "The drawings aren't published anywhere public (not on the Test Exchange or soinc.org), so the online site can't show them.",
     # Too easy (level under 2.5 after re-rating): two to four blocky parts with a handful of features. Not worth a day.
     "oakbox": "Too easy: a shelled box and a lid.",
     "hylas": "Too easy: three blocky parts.",
@@ -567,6 +568,27 @@ for pid, P in PEL.items():
              + ["Masses here are in " + {"lb": "pounds", "g": "grams"}[PD["mu"]] + " and the center of mass in "
                 + {"in": "inches", "mm": "millimeters"}[PD["lu"]] + ", the answer-key document's units. Enter yours in any unit; the checker converts."])
 for _k in EXCLUDED: TESTS.pop(_k, None)   # library tests are added above, so drop excluded ones again
+
+# Tests drawn in tournament PDF packets: the hosted copy has no packets, so every one needs a public source.
+# (label, url, note). Checked 2026-12-09 without signing in, except where the note says an account is needed.
+_TX, _ACCT = "https://scioly.org/tests/", "Free scioly.org account needed to download."
+ONLINE = {
+    "hh26": [("Official practice-test folder (soinc.org)", "https://drive.google.com/drive/folders/1DCvS_Oe2Dfotwx17n-HaEdW22Wvzx_ov", "ECAD_Drawings_HH26 is the packet.")],
+    "nv": [("Official practice-test folder (soinc.org)", "https://drive.google.com/drive/folders/1igXUivZxOnfg_iX_nN0N2-HxKxk6Ev8t", "The test, three part drawings and the assembly drawing. Skip the KEY file until you finish.")],
+    "lasso": [("Drawing tabs in the answer-key document", od("e85938311a59fe9511e9f3cd", "83db23298d67d1347b805bd4", "d472a9d372888f07ce2407c9"),
+               "Open only the tabs whose names end in “Drawing”: the part studios are the answers.")],
+    "rsoi": [("Science Olympiad Test Exchange", _TX + "D74oVyIQZpU", _ACCT + " The file has the key at the end: stop at the drawings."),
+             ("Drawing tabs in the answer-key document", od("2bed7732504724073cd22eee", "da6eb99f2dd3a667f85b7a3a", "7587684ef4f5386f8c3c3fcc"),
+              "Open only the drawing tabs (Handle, Insert, Shaft, Outlet, Inlet, Assembly 1): the part studios are the answers.")],
+    "atx": [("Science Olympiad Test Exchange", _TX + "cSgDJkhH9sU", _ACCT)],
+    "mvso": [("Science Olympiad Test Exchange", _TX + "eJQJpbPkQXE", _ACCT + " The drawings are the DRAWINGS file.")],
+    "uc": [("Science Olympiad Test Exchange", _TX + "YU5GVTGdYj8", _ACCT + " The drawings are “Drawing Landscape Printing”.")],
+    "mit": [("Science Olympiad Test Exchange", _TX + "hw1uK19xrwg", _ACCT + " The packet is a Word file: open it in Word or Google Docs next to this page.")],
+}
+for _k, _T in TESTS.items():
+    if _T["viewer"]["mode"] == "pdf":
+        assert _k in ONLINE, f"{_k}: drawn in a PDF packet but has no public source in ONLINE"
+        _T["online"] = ONLINE[_k]
 
 # ---------------------------------------------------------------- single practice parts: Weekday Weekend, Model Mania, Onshape challenge
 PARTS = {}
@@ -939,7 +961,8 @@ def lvl_chip(level):
 def links_html(T, up):
     rows = "".join(f'<li><a href="{E(u)}" target="_blank" rel="noopener">{E(l)}</a></li>' for l, u, _ in T["links"])
     if T["viewer"]["mode"] == "pdf":
-        rows += f'<li><a href="{up}pdf/tests/{T["id"]}.pdf" target="_blank">Drawings packet (PDF)</a></li>'
+        rows += f'<li><a href="{up}pdf/tests/{T["id"]}.pdf" target="_blank" data-online="{E(T["online"][0][1])}" data-online-title="{E(T["online"][0][0])}">Drawings packet (PDF)</a></li>'
+        rows += "".join(f'<li class="online-src"><a href="{E(u)}" target="_blank" rel="noopener">Drawings: {E(l)}</a> <span class="muted small">{E(n)}</span></li>' for l, u, n in T["online"])
     return f'<ul class="links">{rows}</ul>' if rows else '<p class="muted">Everything you need is in the drawings packet.</p>'
 
 
@@ -958,7 +981,9 @@ def res_cards(T, up, block_id):
                 f'<span class="rc-txt"><b>{title}</b><span>{desc}</span></span></div>')
     # Drawings
     if V["mode"] == "pdf":
-        d = card("rc-draw", "📐", "Drawings", f"{up}pdf/tests/{T['id']}.pdf", f"PDF packet · {len(V['pages'])} pages. Also shown on the timed session page.")
+        o = T["online"][0]
+        d = card("rc-draw", "📐", "Drawings", f"{up}pdf/tests/{T['id']}.pdf", f"PDF packet · {len(V['pages'])} pages. Also shown on the timed session page.",
+                 f' data-online="{E(o[1])}" data-online-title="{E(o[0])}" data-online-note="{E(o[2])}"')
     elif "drawings" in roles:
         d = card("rc-draw", "📐", "Drawings", roles["drawings"][1], E(roles["drawings"][0]))
     elif "test" in roles:
@@ -1113,11 +1138,14 @@ def write_session(D, B):
         if viewer["mode"] == "pdf":
             T = TESTS[B["test"]]
             need = sorted({n for n, _ in T["viewer"]["pages"]})
-            extra = "".join(f'<a class="pill pill-ghost" href="{E(u)}" target="_blank" rel="noopener">{E(l)} ↗</a>' for l, u, _ in T["links"])
+            # Only the starting document here: an answer-key link next to the drawings would make it too easy to open early.
+            extra = "".join(f'<a class="pill pill-ghost" href="{E(u)}" target="_blank" rel="noopener">{E(l)} ↗</a>' for l, u, r in T["links"] if r == "start")
+            srcs = "".join(f'<li><a class="pill pill-lav sm" href="{E(u)}" target="_blank" rel="noopener">{E(l)} ↗</a> <span class="muted small">{E(n)}</span></li>' for l, u, n in T["online"])
             frame += f"""<div class="linkpanel" id="missingpane" hidden><div class="lp-box"><div class="hand kicker">Drawings not included</div>
-<h2>Open this test's drawing packet</h2><p class="muted">Tournament drawing packets belong to the tournaments that wrote them, so this online copy doesn't include them.
-Download the <b>{E(T['event'])}</b> Engineering CAD test from the Science Olympiad <a href="https://scioly.org/tests" target="_blank" rel="noopener">Test Exchange</a>, then open it here. It stays on your computer: nothing is uploaded.</p>
-<div class="lp-btns"><label class="pill pill-lav">📂 Open the PDF you downloaded<input type="file" id="pdf-pick" accept="application/pdf,.pdf" hidden></label>{extra}</div>
+<h2>Get this test's drawings</h2><p class="muted">Tournament drawing packets belong to the tournaments that wrote them, so this online copy doesn't include them.
+The <b>{E(T['event'])}</b> drawings are here:</p><ul class="plain src-list">{srcs}</ul>
+<p class="muted small">Downloaded a PDF? Open it right here (it stays on your computer, nothing is uploaded):</p>
+<div class="lp-btns"><label class="pill pill-ghost">📂 Open the PDF you downloaded<input type="file" id="pdf-pick" accept="application/pdf,.pdf" hidden></label>{extra}</div>
 <p class="muted small">Running your own copy of this project? Save it in <code>_build/src/</code> as {', '.join(f'<code>{n}.pdf</code>' for n in need)} and rebuild with <code>python _build/build.py</code> to have it built in.</p></div></div>"""
     conv = ""
     if B["kind"] == "practice" and any(PARTS[p]["src"] == "wd" for p in B["parts"]):

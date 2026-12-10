@@ -3,7 +3,7 @@
 A self-paced training site for the Science Olympiad **Engineering CAD** event (Division C, Onshape). It takes
 a novice to state level in 52 numbered days of about 2–2.5 hours each, with:
 
-- **Calendar:** Day 1 to Day 52. 43 days have a full test (40 different tests, some with no public answer key, plus 3 benchmark retests done again from a fresh copy at a faster clock); the rest are practice-part days. Test levels come from measuring each answer-key model's geometry, and library tests are rated below invitationals of the same size. Practice parts include Model Mania Phase 2 drawings, which edit an earlier Phase 1 part. Each day has timed blocks: full invitational and Practice Exam Library
+- **Calendar:** Day 1 to Day 52. 43 days have a full test (39 different tests, some with no public answer key, plus 3 benchmark retests done again from a fresh copy at a faster clock); the rest are practice-part days. Test levels come from measuring each answer-key model's geometry, and library tests are rated below invitationals of the same size. Practice parts include Model Mania Phase 2 drawings, which edit an earlier Phase 1 part. Each day has timed blocks: full invitational and Practice Exam Library
   tests, plus single practice parts. They get a little harder every day, and the last two weeks run at the
   real 50-minute tournament limit. Start whenever you like. The next day opens when you finish the one
   before.
@@ -97,7 +97,9 @@ them (`_build/src/` and `pdf/` are ignored). Every test still works through its 
 answer keys. Where a test is drawn in a PDF packet, its session page says which file to download and
 where to save it:
 
-1. Get the packet. The Science Olympiad [Test Exchange](https://scioly.org/tests) has most invitationals.
+1. Get the packet. Each test's session page links to a public copy: the official practice-test folders on
+   soinc.org, the drawing tabs of a public Onshape document, or the Science Olympiad
+   [Test Exchange](https://scioly.org/tests) (free scioly.org account). These sources are listed in `ONLINE` in `_build/build.py`.
 2. Save it in `_build/src/` under the name the session page shows, for example `_build/src/atx.pdf`.
 3. Rebuild (below).
 

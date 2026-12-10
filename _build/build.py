@@ -924,6 +924,8 @@ def shell(title, body, depth, extra_head="", page="", cur=None):
 <script>window.ECAD_UP = {json.dumps(up)};</script>
 <script src="{up}data/days.js?v={VER}"></script>
 <script src="{up}data/catalog.js?v={VER}"></script>
+<script src="{up}assets/cloud-config.js?v={VER}"></script>
+<script src="{up}assets/cloud.js?v={VER}"></script>
 <script src="{up}assets/core.js?v={VER}"></script>
 <script src="{up}assets/app.js?v={VER}"></script>
 <script src="{up}assets/pages.js?v={VER}"></script>

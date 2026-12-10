@@ -887,16 +887,27 @@
     }
     function renderServer() {
       var info = X.srvInfo(), u = info && info.user, signedIn = u && !info.expired, out = '';
+      var cloud = X.cloudMode(), CL = window.ECAD_CLOUD, flash = cloud && CL.flash();
+      var handle = function (x) { return cloud ? esc(x.email || x.username) : '@' + esc(x.username); };
+      if (flash) out += '<div class="note">' + esc(flash) + '</div>';
+      if (signedIn && cloud && CL.recovering()) {
+        out += '<section class="card"><h2>Set a new password</h2><form class="reset-form" autocomplete="on">' +
+          '<input type="text" name="username" autocomplete="username" value="' + esc(u.username) + '" hidden>' +
+          '<p class="small">You opened a reset-password link for <b>' + esc(u.username) + '</b>. Choose a new password to finish.</p>' +
+          inp('New password <span class="muted">(8+ characters)</span>', 'type="password" name="new" required minlength="8" autocomplete="new-password"') +
+          inp('New password again', 'type="password" name="again" required minlength="8" autocomplete="new-password"') +
+          '<p class="form-msg small"></p><div class="row-btns"><button class="pill pill-lav" type="submit">Save new password</button></div></form></section>';
+      }
       var guest = X.get('cadsrv-guest', null), locals = localProfiles(), a = X.accounts();
       var curLocal = !u && a.cur ? a.list.filter(function (x) { return x.id === a.cur; })[0] : null, work = !u ? X.localWork() : 0;
       if (signedIn) {
         var st = X.elo(), sum = X.accountSummary(a.cur);
-        out += '<section class="card acct-card"><div class="acct-head">' + avatar(u, true) + '<div><h2>' + esc(u.name) + '</h2><div class="muted small">@' + esc(u.username) + (u.team ? ' · ' + esc(u.team) : '') +
+        out += '<section class="card acct-card"><div class="acct-head">' + avatar(u, true) + '<div><h2>' + esc(u.name) + '</h2><div class="muted small">' + handle(u) + (u.team ? ' · ' + esc(u.team) : '') +
           ' · account created ' + new Date(u.created).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) + '</div></div>' +
           '<button class="pill pill-ghost" data-srv="signout" style="margin-left:auto">Sign out</button></div>' +
           '<div class="stats mini"><div><b>' + Math.round(st.r) + '</b><span>ELO · ' + X.rank(st.r) + '</span></div><div><b>' + sum.blocks + '</b><span>calendar blocks done</span></div>' +
           '<div><b>' + sum.solved + '</b><span>questions solved</span></div><div><b>' + X.streak().best + ' d</b><span>best streak</span></div></div>' +
-          '<p class="muted small" id="sync-state">Progress is saved to the server a few seconds after each change.</p>' +
+          '<p class="muted small" id="sync-state">Progress is saved ' + (cloud ? 'online' : 'to the server') + ' a few seconds after each change.</p>' +
           '<h3>Edit profile</h3>' + form(u) + '</section>';
         if (guest || locals.length) {
           out += '<section class="card"><h2>Progress from before you signed in</h2><p class="small">Kept on this browser only. Add it to your account to keep it with everything else.</p><div class="acct-list">' +
@@ -919,21 +930,28 @@
           inp('Password', 'type="password" name="password" required autocomplete="current-password"') +
           '<p class="form-msg small"></p><div class="row-btns"><button class="pill pill-ghost danger" type="submit">Delete my account</button></div></form></details></section>';
       } else {
-        if (u && info.expired) out += '<div class="note">You\'re signed out of <b>' + esc(u.name) + '</b> (@' + esc(u.username) + '). Sign in again: anything you did since then is still here and will be saved to your account.</div>';
+        if (u && info.expired) out += '<div class="note">You\'re signed out of <b>' + esc(u.name) + '</b> (' + handle(u) + '). Sign in again: anything you did since then is still here and will be saved to your account.</div>';
         var carry = curLocal ? 'the browser-only profile <b>' + esc(curLocal.name) + '</b>' : 'this browser\'s progress';
         out += '<div class="two"><section class="card"><h2>Sign in</h2><form class="login-form" autocomplete="on">' +
-          inp('Username', 'name="username" required autocomplete="username" autocapitalize="none" spellcheck="false" value="' + esc(u ? u.username : '') + '"') +
+          inp(cloud ? 'Email' : 'Username', (cloud ? 'type="email" ' : '') + 'name="username" required autocomplete="username" autocapitalize="none" spellcheck="false" value="' + esc(u ? u.username : '') + '"') +
           inp('Password', 'type="password" name="password" required autocomplete="current-password"') +
+          (cloud ? '<p class="small"><button class="linkbtn" type="button" data-srv="forgot">Forgot your password?</button></p>' : '') +
           (!u && work ? '<label class="chk small"><input type="checkbox" name="merge" checked><span>Add ' + carry + ' (' + work + ' recorded answers and blocks) to this account</span></label>' : '') +
           '<p class="form-msg small"></p><div class="row-btns"><button class="pill pill-lav" type="submit">Sign in</button></div></form></section>' +
           '<section class="card"><h2>Create an account</h2>' +
           (!u && work ? '<p class="small">Your new account starts with ' + carry + ' (' + work + ' recorded answers and blocks).</p>' : '<p class="small">You start at ' + X.START_R + ' ELO on Day 1.</p>') +
-          form(null, false, inp('Username <b class="req">*</b>', 'name="username" required pattern="[a-zA-Z0-9_.\\-]{3,24}" title="3-24 letters, numbers, dot, dash or underscore" autocomplete="username" autocapitalize="none" spellcheck="false"') +
+          form(null, false, (cloud ? inp('Email <b class="req">*</b>', 'type="email" name="username" required autocomplete="username" autocapitalize="none" spellcheck="false"')
+            : inp('Username <b class="req">*</b>', 'name="username" required pattern="[a-zA-Z0-9_.\\-]{3,24}" title="3-24 letters, numbers, dot, dash or underscore" autocomplete="username" autocapitalize="none" spellcheck="false"')) +
             inp('Password <b class="req">*</b> <span class="muted">(8+ characters)</span>', 'type="password" name="password" required minlength="8" autocomplete="new-password"') +
             inp('Password again <b class="req">*</b>', 'type="password" name="again" required minlength="8" autocomplete="new-password"'), 'reg-form') + '</section></div>';
         if (locals.length) out += '<p class="muted small">This browser also has ' + locals.length + ' browser-only profile' + (locals.length > 1 ? 's' : '') + ' (' + locals.map(function (x) { return esc(x.p.name); }).join(', ') + '). Sign in to add ' + (locals.length > 1 ? 'them' : 'it') + ' to an account.</p>';
       }
-      out += '<section class="card"><h2>How accounts work here</h2><ul class="tri small">' +
+      if (cloud) out += '<section class="card"><h2>How accounts work here</h2><ul class="tri small">' +
+        '<li><b>Saved online.</b> Your account and progress are kept in this site\'s online database, not just in this browser. Sign in on any computer or phone to pick up where you left off; clearing the browser loses nothing that has synced.</li>' +
+        '<li><b>Private.</b> Only you can read your progress. Passwords are handled by the sign-in service (Supabase Auth) and stored only as a hash.</li>' +
+        '<li><b>Your Claude API key stays in this browser.</b> It is never uploaded or included in exports.</li>' +
+        '<li><b>Two devices at once?</b> Changes from both are combined the next time each one saves.</li></ul></section>';
+      else out += '<section class="card"><h2>How accounts work here</h2><ul class="tri small">' +
         '<li><b>Saved on the server.</b> This site is running from <code>server.py</code>, so your account and progress are kept in its <code>server_data</code> folder, not just in this browser. Clearing the browser loses nothing that has synced.</li>' +
         '<li><b>Password protected.</b> The server stores only a salted hash of your password. Sign in from any browser that can reach this server to pick up where you left off.</li>' +
         '<li><b>Your Claude API key stays in this browser.</b> It is never sent to the server or included in exports.</li>' +
@@ -966,7 +984,17 @@
             });
           })
           .then(function () { location.href = 'index.html'; })
-          .catch(function (err) { busy(rf, false); msgOf(rf, err.message); });
+          .catch(function (err) { if (!err.confirm) busy(rf, false); msgOf(rf, err.message, err.confirm); });
+      });
+      var xf = $('.reset-form', el);
+      if (xf) xf.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var d = new FormData(xf);
+        if (d.get('new') !== d.get('again')) return msgOf(xf, 'The two passwords don\'t match.');
+        busy(xf, true);
+        X.api('POST', 'reset-password', { new: d.get('new') })
+          .then(function () { msgOf(xf, 'New password saved. Other devices are signed out.', true); setTimeout(function () { location.reload(); }, 1500); })
+          .catch(function (err) { busy(xf, false); msgOf(xf, err.message); });
       });
       var pf = $('.acct-form:not(.reg-form)', el);
       if (pf) pf.addEventListener('submit', function (e) {
@@ -993,7 +1021,7 @@
       var df = $('.del-form', el);
       if (df) df.addEventListener('submit', function (e) {
         e.preventDefault();
-        if (!confirm('Delete @' + u.username + ' and all of its progress from the server? This cannot be undone.')) return;
+        if (!confirm('Delete ' + (X.cloudMode() ? u.username : '@' + u.username) + ' and all of its progress from the server? This cannot be undone.')) return;
         busy(df, true);
         X.api('POST', 'delete', { password: new FormData(df).get('password') })
           .then(function () { X.srvForget(); location.href = 'index.html'; })
@@ -1003,7 +1031,15 @@
     el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-srv]'); if (!b) return;
       var what = b.getAttribute('data-srv'), id = b.getAttribute('data-id');
-      if (what === 'signout') { b.disabled = true; X.srvSignOut().then(function () { location.href = 'account.html'; }); }
+      if (what === 'forgot') {
+        var lf = $('.login-form', el), typed = lf ? String(new FormData(lf).get('username') || '').trim() : '';
+        if (!typed) { msgOf(lf, 'Type your email above first, then click "Forgot your password?" again.'); return; }
+        b.disabled = true; msgOf(lf, 'Sending…', true);
+        X.api('POST', 'recover', { email: typed })
+          .then(function () { msgOf(lf, 'If ' + typed + ' has an account, a reset link is on its way. Open it on this device (check spam too).', true); })
+          .catch(function (err) { msgOf(lf, err.message); }).then(function () { b.disabled = false; });
+      }
+      else if (what === 'signout') { b.disabled = true; X.srvSignOut().then(function () { location.href = 'account.html'; }); }
       else if (what === 'add-guest') X.srvMergeIn(X.get('cadsrv-guest', {})).then(function () { localStorage.removeItem('cadsrv-guest'); location.reload(); });
       else if (what === 'drop-guest') { if (confirm('Discard the progress from before you signed in? This cannot be undone.')) { localStorage.removeItem('cadsrv-guest'); renderServer(); } }
       else if (what === 'add-local') X.srvMergeIn(X.stashData(id)).then(function () { X.dropLocalProfile(id); location.reload(); });

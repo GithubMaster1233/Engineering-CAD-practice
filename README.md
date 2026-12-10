@@ -63,6 +63,33 @@ session pages link to the drawings online instead.
 To change the content, edit `_build/build.py` or `_build/content.py`, run `python _build/build.py` locally, commit the
 regenerated pages and push: Vercel redeploys on every push.
 
+## Online accounts (Supabase)
+
+On Vercel there is no `server.py`, so out of the box profiles live in each browser. With a free
+[Supabase](https://supabase.com) project, people sign up with an email and password instead, and their progress
+is saved online: it follows them to any device and survives clearing the browser.
+
+1. Create a free account at supabase.com and a **New project** (any name; pick a region near you; save the
+   database password somewhere, the site never needs it).
+2. **SQL Editor → New query**: paste all of [`supabase/setup.sql`](supabase/setup.sql) and click **Run**.
+   It creates the progress table, locked so each person can only read their own.
+3. **Authentication → URL Configuration**: set **Site URL** to your Vercel address
+   (for example `https://engineering-cad-practice.vercel.app`). Confirmation and reset-password emails link there.
+4. **Project Settings → API** (or the **Connect** button): copy the **Project URL** and the **publishable**
+   (or `anon` public) key into [`assets/cloud-config.js`](assets/cloud-config.js). Never use the secret /
+   `service_role` key: the site doesn't need it, and it would give anyone full access.
+5. Commit and push. Vercel redeploys, and the Account page now offers **Sign in** and **Create an account**.
+
+Good to know:
+- New accounts get a confirmation email first (Supabase's default). Supabase's built-in email sender only sends a
+  few emails an hour, which is plenty for a team. To skip confirmation, turn off **Confirm email** under
+  **Authentication → Sign In / Providers → Email**.
+- Free projects pause after about a week with no visitors. Nothing is lost: open the project on supabase.com and
+  click **Restore**.
+- Run locally with `python server.py`, the site keeps using `server.py` accounts; Supabase is used everywhere
+  `server.py` isn't running. Move progress between them with **Export / Import progress** on the Settings page.
+- Your Claude API key is never uploaded.
+
 ## Tournament drawings
 
 Invitational drawing packets belong to the tournaments that wrote them, so this repository doesn't include

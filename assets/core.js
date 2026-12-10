@@ -99,7 +99,11 @@
   E.srvInfo = function () { return E.get(SK, null); };
   E.serverUser = function () { var s = E.srvInfo(); return s && s.user || null; };
   E.serverMode = null;               // null = not checked yet, then true / false
+  /* Online accounts (assets/cloud.js) answer the same calls when server.py isn't there and Supabase is set up. */
+  var CLOUD = window.ECAD_CLOUD || null, viaCloud = false;
+  E.cloudMode = function () { return viaCloud; };
   function api(method, path, body, keepalive) {
+    if (viaCloud) return CLOUD.call(method, path, body, keepalive);
     var o = { method: method, credentials: 'same-origin', headers: {} };
     if (body !== undefined) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
     if (keepalive) o.keepalive = true;
@@ -258,6 +262,8 @@
   /* On every page: find out whether the server is there, pull a newer copy if another device saved one, then keep
      uploading changes. Resolves with the status once known. */
   E.srvReady = (typeof fetch === 'function' && /^https?:$/.test(location.protocol) ? api('GET', 'status') : Promise.reject(new Error('no server')))
+    .then(function (st) { if (st.server !== 'ecad') throw new Error('not this server'); return st; })
+    .catch(function (e) { if (!CLOUD) throw e; viaCloud = true; return CLOUD.call('GET', 'status'); })   // server.py first, then Supabase
     .then(function (st) {
       if (st.server !== 'ecad') throw new Error('not this server');
       E.serverMode = true;

@@ -119,3 +119,11 @@ Add a test
   3. Run build.py. The test is placed by level and the calendar rebalances (still NDAYS days).
 
 Back up progress with "Export progress" on the dashboard, Settings or Account page.
+
+Online accounts (Supabase), added 2026-12-09:
+  - assets/cloud-config.js holds the project URL + publishable key (empty = browser-only profiles).
+  - assets/cloud.js answers core.js's api() calls (status, register, login, logout, recover, me, password,
+    reset-password, delete, progress) with Supabase Auth + supabase/setup.sql (progress table, save_progress and
+    delete_my_account RPCs, RLS). core.js tries server.py's /api/status first and only then uses Supabase.
+  - Email links (confirm / reset) land on the Site URL with tokens in the hash; cloud.js takes them and sends a
+    reset on to account.html ("Set a new password").

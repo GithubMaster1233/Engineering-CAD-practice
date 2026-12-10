@@ -67,7 +67,7 @@
     lines.push('Current question: ' + X.qTitle(q) + ' (' + X.srcLabel(q) + ').');
     if (q.tid) { var T = X.test(q.tid); lines.push('Test units: ' + T.u + '. Test tips: ' + T.tips.join(' ').replace(/<[^>]+>/g, '')); }
     lines.push('Material: ' + q.mat + '. Difficulty: ' + X.tier(q) + ', level ' + X.lv(q).toFixed(1) + '/10 (classification confidence ' + Math.round(q.cf * 100) + '%). Why: ' + q.why);
-    lines.push('Skills involved: ' + q.sk.join('; ') + '. What is checked: ' + (q.ck === 'com' ? 'assembly center of mass' : q.ck === 'mass' ? 'part mass' : q.rec === 'com' ? 'assembly center of mass (self-checked)' : 'part mass (self-checked against ' + ({ model: 'the answer-key model', self: 'the drawing', wdwe: 'the Weekday Weekend checker', video: 'the solution video' }[q.how]) + ')') + '.');
+    lines.push('Skills involved: ' + q.sk.join('; ') + '. What is checked: ' + (q.ck === 'com' ? 'assembly center of mass' : q.ck === 'vol' ? 'part volume' : q.ck === 'mass' ? 'part mass' : q.rec === 'vol' ? 'part volume (self-checked)' : q.rec === 'com' ? 'assembly center of mass (self-checked)' : 'part mass (self-checked against ' + ({ model: 'the answer-key model', self: 'the drawing', wdwe: 'the Weekday Weekend checker', video: 'the solution video' }[q.how]) + ')') + '.');
     var errs = X.errors().filter(function (e) { return e.q === qid; }).slice(-3);
     if (errs.length) lines.push('Earlier wrong answers on this question: ' + errs.map(function (e) { return '"' + e.ans + '" → ' + e.msg; }).join(' | '));
     return lines.join('\n');

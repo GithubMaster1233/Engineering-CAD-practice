@@ -7,11 +7,12 @@ a novice to state level in 52 numbered days of about 2–2.5 hours each, with:
   tests, plus single practice parts. They get a little harder every day, and the last two weeks run at the
   real 50-minute tournament limit. Start whenever you like. The next day opens when you finish the one
   before.
-- **Answer checking:** enter your mass and center of mass, in any units, and the site checks them against
-  the answer key.
+- **Answer checking:** enter each part's volume and the assembly's center of mass, in any units, and the site
+  checks them against the answer key (2027 rules: parts are scored by volume).
 - **Tournament runs:** any full test can be run as one 50-minute sitting: a countdown you can't pause,
   no answer checking, answer key or tutor until you turn in, then a score sheet using the official
-  Science Olympiad formulas (100 points per part by mass error, 100 for the assembly's center of mass). Analytics keeps the history of every run.
+  Science Olympiad formulas (100 points per part by volume error, 100 for the assembly's center of mass). Analytics keeps the history of every run.
+- **Accuracy log:** Analytics lists every finished test with its first-try accuracy and how each part went.
 - **ELO rating:** your rating moves with your first ranked attempt at each question. It shows your weakest
   categories and runs a spaced-repetition Review Lab for misses.
 - **CAD Academy:** 37 short lessons with step-by-step Onshape instructions, practice questions and a quiz.

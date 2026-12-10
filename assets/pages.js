@@ -409,10 +409,10 @@
     }
     function paintQ() {
       var q = X.q(cur()), s = it(cur()), isCom = q.ck === 'com' || q.rec === 'com';
-      var units = isCom ? Object.keys(X.LEN) : Object.keys(X.MASS);
-      var sel = '<select class="unit">' + units.map(function (u) { return '<option' + (u === (s.unit || q.u) ? ' selected' : '') + '>' + u + '</option>'; }).join('') + '</select>';
+      var M = X.measure(q), word = M === 'vol' ? 'volume' : 'mass', units = Object.keys(X.unitsOf(q));
+      var sel = '<select class="unit">' + units.map(function (u) { return '<option' + (u === (units.indexOf(s.unit) >= 0 ? s.unit : q.u) ? ' selected' : '') + '>' + u + '</option>'; }).join('') + '</select>';
       var inputs = isCom ? ['X', 'Y', 'Z'].map(function (a, i) { return '<label class="ax"><span>' + a + '</span><input inputmode="decimal" data-i="' + i + '" value="' + esc((s.vals || [])[i] || '') + '"></label>'; }).join('') + sel
-        : '<input inputmode="decimal" data-i="0" placeholder="mass" value="' + esc((s.vals || [])[0] || '') + '">' + sel;
+        : '<input inputmode="decimal" data-i="0" placeholder="' + word + '" value="' + esc((s.vals || [])[0] || '') + '">' + sel;
       var settled = s.ok || s.gave, keyed = q.ck !== 'manual';
       var how = { model: 'Compare with the answer-key model in Onshape.', self: 'No key: check every dimension against the drawing.', wdwe: 'Type your mass into the answer box on the part page (left). When it says correct, press the button.', video: 'Check your mass against the solution video (the answer is near the end).' };
       var actions = settled ? (nextOpen() >= 0 ? '<button class="btn btn-sm" data-run="next">Next question →</button>' : '<button class="btn btn-sm" data-run="finish">Finish session</button>') : keyed
@@ -431,7 +431,7 @@
       $$('#run-q input').forEach(function (inp) {
         inp.addEventListener('input', function () {
           if (isCom && inp.getAttribute('data-i') === '0') { var n = X.nums(inp.value); if (n.length >= 3) { var ins = $$('#run-q input'); ins[0].value = n[0]; ins[1].value = n[1]; ins[2].value = n[2]; } }
-          var u = X.unitFromText(inp.value, isCom ? 'len' : 'mass'); if (u && units.indexOf(u) >= 0) $('#run-q select').value = u;
+          var u = X.unitFromText(inp.value, M); if (u && units.indexOf(u) >= 0) $('#run-q select').value = u;
           s.vals = $$('#run-q input').map(function (x) { return x.value; }); s.unit = $('#run-q select').value; save();
         });
         inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); act(keyed ? 'check' : 'manual'); } });
@@ -626,6 +626,56 @@
           '<td class="small">' + X.mins(r.ms) + (r.T.auto ? ' (time ran out)' : '') + '</td></tr>';
       }).join('') + '</tbody></table></section>';
   }
+  /* Every finished attempt of a test or block, newest first. Older attempts (saved before the per-item log
+     existed) are rebuilt from the answer events they left behind. */
+  function testLog(since) {
+    var out = [], evs = null;
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i); if (k.indexOf('ecad:s:') !== 0) continue;
+      var id = k.slice(7), st; try { st = JSON.parse(localStorage.getItem(k)); } catch (e) { continue; }
+      (st && st.attempts || []).forEach(function (a) {
+        var t = Date.parse(a.end); if (!(t >= since)) return;
+        var L = a.log;
+        if (!L) {
+          evs = evs || X.events();
+          var mine = evs.filter(function (e) { return e.sess === id && Math.abs(e.t - t) < 120000; });
+          var q0 = mine.length && X.q(mine[0].q), T0 = q0 && q0.tid && X.test(q0.tid);
+          L = { title: a.tourn ? a.tourn.title : T0 ? T0.n : q0 ? q0.n : id, day: a.tourn ? a.tourn.day : q0 && q0.at ? q0.at[0] : null,
+            href: a.tourn ? a.tourn.href : q0 && q0.at ? q0.at[1] : null,
+            items: mine.map(function (e) { var q = X.q(e.q); return { l: q ? q.n : e.q, ok: !!e.ok, tr: Math.max(0, (e.tries || 0) - (e.ok ? 1 : 0)), rv: !!e.rv, a: e.a || 0, self: q ? q.ck === 'manual' : false, pts: null }; }) };
+          if (a.tourn) L.items.forEach(function (x, j) { var sc = a.tourn.scores && a.tourn.scores[Object.keys(a.tourn.scores)[j]]; if (sc && sc.pts != null) x.pts = Math.round(sc.pts * 10) / 10; });
+        }
+        var keyed = L.items.filter(function (x) { return !x.self; }), first = keyed.filter(function (x) { return x.ok && !x.tr && !x.rv && (x.a || 0) < 2; });
+        out.push({ t: t, ms: a.ms, a: a, L: L, n: L.items.length, solved: L.items.filter(function (x) { return x.ok; }).length,
+          keyed: keyed.length, first: first.length, wrong: keyed.reduce(function (s, x) { return s + (x.tr || 0); }, 0),
+          acc: a.tourn ? (a.tourn.max ? a.tourn.pts / a.tourn.max : null) : keyed.length ? first.length / keyed.length : null });
+      });
+    }
+    return out.sort(function (a, b) { return b.t - a.t; });
+  }
+  function testLogCard(since) {
+    var rows = testLog(since);
+    var head = '<section class="card" id="test-log"><h2>📋 Accuracy log</h2>';
+    if (!rows.length) return head + '<p class="muted small">No finished tests in this range. Each test or block you finish (every item correct, or <b>Finish</b>/turn in) is listed here with its accuracy.</p></section>';
+    var withAcc = rows.filter(function (r) { return r.acc != null; });
+    var avg = withAcc.length ? withAcc.reduce(function (s, r) { return s + r.acc; }, 0) / withAcc.length : null;
+    var last5 = withAcc.slice(0, 5), avg5 = last5.length ? last5.reduce(function (s, r) { return s + r.acc; }, 0) / last5.length : null;
+    return head + '<div class="stats mini"><div><b>' + rows.length + '</b><span>finished attempts</span></div><div><b>' + pct(avg) + '</b><span>average accuracy</span></div>' +
+      '<div><b>' + pct(avg5) + '</b><span>last ' + last5.length + '</span></div><div><b>' + rows.reduce(function (s, r) { return s + r.wrong; }, 0) + '</b><span>wrong checks</span></div></div>' +
+      '<table class="mini tlog"><thead><tr><th>When</th><th>Test</th><th>Accuracy</th><th>Solved</th><th>Time</th></tr></thead><tbody>' + rows.map(function (r) {
+        var L = r.L, tr = !!r.a.tourn, help = L.items.some(function (x) { return x.rv || (x.a || 0) >= 2; });
+        var name = (L.day ? 'Day ' + L.day + ' · ' : '') + esc(L.title || 'Session');
+        var det = '<ul class="plain small tlog-items">' + L.items.map(function (x) {
+          var st = tr ? (x.pts != null ? x.pts + ' / 100' : x.self ? 'self-check' : 'no answer')
+            : x.ok ? (x.self ? '✓ marked done' : x.tr ? '✓ after ' + x.tr + ' wrong check' + (x.tr > 1 ? 's' : '') : '✓ first try') : (x.self ? '— not marked' : '✗ not solved' + (x.tr ? ' (' + x.tr + ' wrong)' : ''));
+          return '<li><span class="' + (x.ok ? 'good' : 'muted') + '">' + st + '</span> · ' + esc(x.l) + (x.rv ? ' <span class="tag tag-self">answer shown</span>' : '') + ((x.a || 0) >= 1 ? ' <span class="tag tag-self">Claude L' + x.a + '</span>' : '') + '</li>';
+        }).join('') + '</ul>';
+        return '<tr><td class="small">' + dateStr(r.t) + '</td><td><details><summary>' + (L.href ? '<a href="' + UP + esc(L.href) + '">' + name + '</a>' : name) +
+          (tr ? ' <span class="tag">🏁 tournament</span>' : '') + (help ? ' <span class="tag tag-self">assisted</span>' : '') + '</summary>' + det + '</details></td>' +
+          '<td><b>' + pct(r.acc) + '</b> <span class="muted small">' + (tr ? 'score' : r.keyed ? r.first + ' of ' + r.keyed + ' first try' : 'no numeric key') + '</span></td>' +
+          '<td class="small">' + r.solved + ' / ' + r.n + '</td><td class="small">' + X.mins(r.ms) + '</td></tr>';
+      }).join('') + '</tbody></table><p class="muted small">Accuracy = keyed answers right on the first check, without Show answer or detailed Claude help. Tournament runs show the official score. Open a test to see each part.</p></section>';
+  }
   function initAnalytics() {
     var el = $('#analytics'), range = 30;
     function render() {
@@ -641,6 +691,7 @@
         '<section class="card"><h2>Time efficiency</h2><div id="ch-eff"></div><p class="muted small">Average time on solved questions as a share of the target. Under 100% means faster than target.</p></section></div>';
       html += '<div class="two"><section class="card"><h2>Study consistency</h2><div id="ch-days"></div></section><section class="card"><h2>Accuracy over time</h2><div id="ch-acc"></div></section></div>';
       html += '<div class="two"><section class="card"><h2>Assistance</h2><div id="ch-assist"></div></section><section class="card"><h2>Mistake patterns</h2><div id="ch-err"></div></section></div>';
+      html += testLogCard(since);
       html += tournCard();
       html += '<section class="card"><h2>Weakness report</h2><div id="weak"></div></section>';
       el.innerHTML = html;

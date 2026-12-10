@@ -333,10 +333,22 @@
   /* ---------- answer checking ---------- */
   E.MASS = { lb: 453.59237, oz: 28.349523125, g: 1, kg: 1000 };
   E.LEN = { 'in': 25.4, mm: 1, cm: 10, m: 1000, yd: 914.4 };
+  E.VOL = { 'mm³': 1, 'cm³': 1000, 'in³': 16387.064, 'm³': 1e9 };
+  /* What an item measures: 'len' (center of mass), 'vol' (part volume) or 'mass'. */
+  E.measure = function (q) { var c = q.ck || q.kind, r = q.rec || q.record; return c === 'com' || r === 'com' ? 'len' : c === 'vol' || r === 'vol' ? 'vol' : 'mass'; };
+  E.unitsOf = function (q) { return { len: E.LEN, vol: E.VOL, mass: E.MASS }[E.measure(q)]; };
   var NUM_RE = /[-+−]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi;
   E.nums = function (s) { return (String(s).replace(/,(?=\d{3}\b)/g, '').match(NUM_RE) || []).map(function (x) { return parseFloat(x.replace('−', '-')); }); };
   E.unitFromText = function (s, kind) {
     s = String(s).toLowerCase();
+    if (kind === 'vol') {
+      s = s.replace(/\^\s*3|\*\*\s*3/g, '³');
+      if (/mm\s*(?:³|3\b)|cubic\s*mill/.test(s)) return 'mm³';
+      if (/cm\s*(?:³|3\b)|\bcc\b|cubic\s*cent/.test(s)) return 'cm³';
+      if (/in\s*(?:³|3\b)|cubic\s*inch/.test(s)) return 'in³';
+      if (/(?:^|[^a-z])m\s*(?:³|3\b)|cubic\s*met/.test(s)) return 'm³';
+      return null;
+    }
     if (kind === 'mass') {
       if (/ounce|\boz/.test(s)) return 'oz';
       if (/\blb|pound/.test(s)) return 'lb';
@@ -355,22 +367,25 @@
     if (k == null) return q.how === 'wdwe' ? 'checked on the part page' : q.how === 'video' ? 'in the solution video' : q.how === 'model' ? 'in the answer-key model' : 'no key (self-check)';
     return (Array.isArray(k) ? k.map(E.sig).join(', ') : E.sig(k)) + ' ' + q.u;
   };
-  /* q needs ck ('mass'|'com'), u, key (or override); returns {ok, cls, html, type} */
+  /* q needs ck ('vol'|'mass'|'com'), u, key (or override); returns {ok, cls, html, type} */
   E.check = function (q, raw, unit, tol) {
     var tl = Math.max(tol, q.tol || 0), key = E.keyOf(q);
-    if (q.ck === 'mass') {
+    if (q.ck === 'mass' || q.ck === 'vol') {
+      var vol = q.ck === 'vol', F = vol ? E.VOL : E.MASS;
       var v = E.nums(raw[0]);
       if (!v.length) return { ok: false, empty: true, html: 'Type a number first.' };
-      var ug = v[0] * E.MASS[unit], kg = key * E.MASS[q.u], err = (ug - kg) / kg;
+      var ug = v[0] * (F[unit] || F[q.u]), kg = key * F[q.u], err = (ug - kg) / kg;
       if (Math.abs(err) <= tl) return { ok: true, html: '✓ Correct, within ' + (Math.round(Math.abs(err) * 1e5) / 1e3) + '% of the key.' };
       var pct = (err > 0 ? '+' : '') + (Math.round(err * 1e4) / 100) + '%', ratio = ug / kg, hint = '', type = '';
-      [[453.59237, 'lb vs g'], [28.349523125, 'oz vs g'], [16, 'lb vs oz'], [1000, 'kg vs g'], [46656, 'yards vs inches (36³)'], [16387.064, 'mm vs in (25.4³)'], [16.387064, 'in³ vs cm³']].forEach(function (p) {
+      (vol ? [[16387.064, 'mm³ vs in³ (25.4³)'], [1000, 'cm³ vs mm³'], [16.387064, 'in³ vs cm³'], [46656, 'yards vs inches (36³)'], [1e6, 'm³ vs cm³'], [1e9, 'm³ vs mm³']]
+        : [[453.59237, 'lb vs g'], [28.349523125, 'oz vs g'], [16, 'lb vs oz'], [1000, 'kg vs g'], [46656, 'yards vs inches (36³)'], [16387.064, 'mm vs in (25.4³)'], [16.387064, 'in³ vs cm³']]).forEach(function (p) {
         if (!hint && (Math.abs(ratio / p[0] - 1) < 0.03 || Math.abs(ratio * p[0] - 1) < 0.03)) { hint = ' Off by a factor of ~' + p[0] + ': looks like a units mix-up (' + p[1] + ').'; type = 'units'; }
       });
-      if (!hint && Math.abs(err) > 0.25) { hint = ' A big miss. Check the material first, then the overall size.'; type = 'big'; }
+      if (!hint && Math.abs(err) > 0.25) { hint = vol ? ' A big miss. Check the overall size and the document units first.' : ' A big miss. Check the material first, then the overall size.'; type = 'big'; }
       else if (!hint) {
         type = err > 0 ? 'heavy' : 'light';
-        hint = err > 0 ? ' Too heavy: a missing cut, hole or fillet, a feature extruded too far, or the wrong material.'
+        hint = vol ? (err > 0 ? ' Too big: a missing cut, hole or fillet, or a feature extruded too far.' : ' Too small: a cut too deep, or a missing boss or rib.')
+          : err > 0 ? ' Too heavy: a missing cut, hole or fillet, a feature extruded too far, or the wrong material.'
           : ' Too light: a cut too deep, a missing boss or rib, or the wrong material.';
       }
       return { ok: false, type: type, err: err, html: '✗ Not yet: ' + pct + ' from the key.' + hint };
@@ -389,11 +404,11 @@
       var flip = Math.abs(u[i] + k[i]) <= lim && Math.abs(k[i]) > lim; if (flip) flips++;
       return '<b>' + a + (flip ? ' sign flipped' : ' off by ' + (d[i] > 0 ? '+' : '') + E.sig(d[i] / E.LEN[unit]) + ' ' + unit) + '</b>';
     });
-    var hint2 = parts.join(' · ') + '. ' + (bad === 3 ? 'All three axes are off, so check the origin/fixed part first, or a wrong part mass.'
-      : 'Look at mates that position parts along the flagged axis, or a part whose mass is wrong.');
+    var hint2 = parts.join(' · ') + '. ' + (bad === 3 ? 'All three axes are off, so check the origin/fixed part first, or a part with the wrong size or material.'
+      : 'Look at mates that position parts along the flagged axis, or a part whose size or material is wrong.');
     return { ok: false, type: flips ? 'com-sign' : bad === 3 ? 'com-all' : 'com-axis', html: '✗ Not yet. ' + hint2 };
   };
-  E.ERR_LABEL = { units: 'Units mix-up', big: 'Big miss (material or size)', heavy: 'Too heavy (missing cut/fillet)', light: 'Too light (cut too deep / missing feature)',
+  E.ERR_LABEL = { units: 'Units mix-up', big: 'Big miss (material or size)', heavy: 'Too big (missing cut/fillet)', light: 'Too small (cut too deep / missing feature)',
     'com-all': 'COM: origin or base placement', 'com-axis': 'COM: one mate/axis', 'com-sign': 'COM: sign flipped (orientation)', gave: 'Gave up / not finished', revealed: 'Looked at the answer' };
 
   /* ---------- error log ---------- */

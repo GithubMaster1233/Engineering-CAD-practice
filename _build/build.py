@@ -89,7 +89,7 @@ TESTS = {
    setup=["Open the submission document and <b>Make a copy</b>. The drawings are the PDF tabs (Plunger, Barrel, Syringe Assembly).",
           "Model into the empty Plunger and Barrel part studios, then mate them in Syringe Assembly."],
    skills=["Revolve from a half-section", "Read units and material from the title block", "Concentric mates along one axis"],
-   tips=["Both parts are polypropylene. Set the material before you read the mass.",
+   tips=["Both parts are polypropylene. Set the material: it doesn't change the volume, but the assembly's center of mass needs it.",
          "The assembly's center of mass lies on the syringe axis, so X and Y should come out as (almost) zero."]),
  "westottawa": dict(
    name="Chest of Drawers", event="West Ottawa Invitational", units="see drawings", limit=50, level=2.7, expert=18, kind="test", conf=0.4,
@@ -103,20 +103,20 @@ TESTS = {
           "Model into the empty Drawer and Handle part studios, then build the assembly with three of each."],
    skills=["Hollow box: extrude, then shell or pocket", "Standard content screws (Insert → Standard content)", "Several instances of one part, mated the same way"],
    tips=["Two different materials: hard maple for the drawer, yellow brass for the handle.",
-         "Insert the drawer three times; a wrong count changes the assembly mass a lot."]),
+         "Insert the drawer three times; a wrong count moves the assembly's center of mass a lot."]),
  "plymouth": dict(
    name="Ring-light Mirror", event="Plymouth Canton Invitational", units="see drawings", limit=50, level=3.0, expert=20, kind="test", conf=0.4,
    viewer=dict(mode="links"),
    why="Three parts (a back face, a stainless front face and a stainless stand) around a provided mirror and swivel rod.",
    parts=[dict(name="Back Face", mat="per drawing"), dict(name="Front Face", mat="Stainless Steel", key=(194.908, "g")),
           dict(name="Mirror Stand", mat="Stainless Steel", key=(2199.85, "g"))],
-   asm=dict(key=None, note="The answer key's Back Face has no material, so its mass and the assembly's center of mass can't be checked here. Compare the Back Face's shape and volume with the answer model."),
+   asm=dict(key=None, note="The answer key's Back Face has no material, so the assembly's center of mass can't be checked here. Compare it with the answer model."),
    links=[("Test + drawings (submission document)", od("fcf9a5b6e15ac4cbd0915e0e", "2abc239fa97b47bbc998687f"), "test"),
           ("Answer key (Onshape)", od("a873edf851ac74efba8359e2", "6bb9f2f42d91ccd0b4620241", "ad9ef356c99264960a03a411"), "key")],
    setup=["Open the submission document and <b>Make a copy</b>. The drawings are the PDF tabs (Back Face, Front Face, Mirror Stand, Ringlight Mirror Assembly).",
           "Model into the empty part studios with the same names, then finish Mirror Stand Assembly."],
    skills=["Thin round faces: revolve or extrude-and-cut", "A stand with a swivel: revolute mate", "Reading a material from each drawing"],
-   tips=["Back Face: the key model has no material, so check its volume (Mass properties shows it) against the answer model instead of its mass."]),
+   tips=["Back Face: the drawing gives no material and neither does the key model. Its volume is still checked."]),
  "colthornet": dict(
    name="Tape Dispenser", event="Colt and Hornet Invitational 2027", units="see drawings", limit=50, level=3.5, expert=25, kind="test", conf=0.4,
    viewer=dict(mode="links"),
@@ -158,7 +158,7 @@ TESTS = {
           ("Answer key (Onshape)", od("dec6c41173020c377d2cac9f", "367272ef1a91f23048818c2f", "df4766fa0c7538599356b2ea"), "key")],
    setup=["Drawings are tabs in the answer-key document. Open <b>only the drawing tabs</b> (the part studios there are the answer), and model in a new document of your own.", "Create Box and Lid part studios and an assembly with the box fixed at the origin."],
    skills=["Hollow box: extrude, then shell", "A lid that fits: offset or matching profile", "Wood materials (Oak, Red)"],
-   tips=["Both parts are red oak. Check each mass against the key before you start the assembly."]),
+   tips=["Both parts are red oak. Check each volume against the key before you start the assembly."]),
  "hatch": dict(
    name="Hatch", event="West eCAD practice test", units="see drawings", limit=50, level=2.8, expert=18, kind="test", conf=0.4,
    viewer=dict(mode="links"),
@@ -185,7 +185,7 @@ TESTS = {
           ("Answer key (Onshape)", od("2dba469007a1226bb4ad553b", "c3b218471d11dd19b42a2015", "6ab7af365d5321b06ced96ea"), "key")],
    setup=["Drawings are tabs in the answer-key document. Open <b>only the drawing tabs</b> (the part studios there are the answer), and model in a new document of your own.", "The drawings are Drawing 1, Drawing 3 and Drawing 4."],
    skills=["Sub-assemblies inside a top assembly", "Fasteners: screw, nut, washer", "Tube and swivel geometry"],
-   tips=["All seven parts are carbon steel, so one wrong dimension on the brace or pipe shows up as a big mass error.",
+   tips=["All seven parts are carbon steel, so one wrong dimension on the brace or pipe shows up as a big volume error.",
          "The washer, nut and screw are quick points: do them early."]),
  "ggso": dict(
    name="Suspension Bridge", event="GGSO Invitational", units="see drawings", limit=50, level=4.3, expert=30, kind="test", conf=0.4,
@@ -201,7 +201,7 @@ TESTS = {
    setup=["Open the submission document and <b>Make a copy</b>: it has an empty part studio for each part.",
           "Drawings are tabs in the answer-key document. Open <b>only the drawing tabs</b> (the part studios there are the answer), and model in a new document of your own."],
    skills=["Splines through points (cables)", "Mirrored pairs: model one, mirror or copy for the other", "Long thin parts and a big base"],
-   tips=["The two towers have the same mass, and so do the two cables: a quick check that the mirror is right.",
+   tips=["The two towers have the same volume, and so do the two cables: a quick check that the mirror is right.",
          "Do the base, roadway and towers first; the spline cables are the slowest part."]),
  "greatoak": dict(
    name="Hovercraft Fan Mount", event="Great Oak Invitational 2026", units="see drawings", limit=50, level=4.6, expert=35, kind="test", conf=0.4,
@@ -332,8 +332,8 @@ TESTS = {
    setup=["Open the starting document and <b>Make a copy</b>. Don't touch 'Mounting Block DO NOT TOUCH'.",
           "Part studios for Car Body, both wheels and both hitch parts are already there, empty."],
    skills=["Units: millimeters", "Shell a body and cut windows", "Reuse a part (front and back wheels are identical)", "Tiny parts at 8:1 and 10:1 drawing scale"],
-   tips=["Model the front wheel, then copy its features into the back-wheel studio (or copy the sketch). Same drawing, same mass.",
-         "Masses are in grams. Set the document units to mm before you sketch."]),
+   tips=["Model the front wheel, then copy its features into the back-wheel studio (or copy the sketch). Same drawing, same volume.",
+         "Set the document units to mm before you sketch."]),
  "nv": dict(
    name="Holiday Scene", event="Northview Invitational · Dec 6, 2025", units="inches", limit=50, level=3.5, expert=25, kind="test",
    viewer=dict(mode="pdf", pages=[("nv_test", 0), ("nv_test", 1), ("nv_tree", 0), ("nv_star", 0), ("nv_snow", 0), ("nv_asm", 0)]),
@@ -385,7 +385,7 @@ TESTS = {
    skills=["Linear patterns for finger-joint tabs", "Plates of known thickness", "Y-up assembly", "Assembly mass + COM with many instances"],
    tips=["Count the tabs on each edge and use one linear pattern per edge.",
          "The assembly drawing also shows thin Ø0.25 steel rods through the frame's Ø.25 holes (8 in across in the front view). They're only about 0.1% of the mass, but model them so your assembly is complete.",
-         "The key masses are in ounce-mass (Onshape Steel = 4.538 oz/in³). The checker converts for you."]),
+         "The published key lists masses in ounce-mass; the site turned them into volumes with Onshape Steel (7850 kg/m³ = 4.538 oz/in³)."]),
  "bevel": dict(
    name="Bevel Gearbox (parts drill)", event="Onshape × Science Olympiad practice (PTC26-INV4)", units="inches", limit=50, level=5.1, expert=25, kind="drill",
    viewer=dict(mode="pdf", pages=[("bevel", i) for i in range(7)]),
@@ -425,7 +425,7 @@ TESTS = {
    asm=dict(key=dict(com=None, unit="mm", mass=(8.645, "g"))),
    links=[], setup=["Create a new Onshape document (millimeters). All four parts are user-created. Nothing is provided."],
    skills=["Shell AFTER the rest of the model", "Circular pattern of 120 teeth", "Hexagon + double chamfer", "Pin mate to origin, fastened mates"],
-   tips=["Keys are the WEIGHT values printed in each title block (grams). The assembly has a mass key but no COM key.",
+   tips=["The title blocks print each part's WEIGHT in grams; the site turned those into volumes with Onshape's densities. There is no COM key.",
          "Assign every material. This test gives zero points for parts without one."]),
  "gull": dict(
    name="Suspension Corner", event="GullSO 2026", units="millimeters", limit=50, level=6.5, expert=35, kind="test",
@@ -440,7 +440,7 @@ TESTS = {
           "The drawings are the PDF tabs (Wishbone, Shock Mount, Knuckle, Assembly). Click a tab, then Download to open it."],
    skills=["Curved arms: sketch the outline, extrude, then pocket the ribs", "Fillet strategy on organic parts", "Angled mates (25°)"],
    tips=["Assembly note: 'centroid of bottom rod is fixed at −80, 0, −100 from origin'. Get that right or the COM will be off.",
-         "Masses are in kg and the COM is in mm."]),
+         "The COM is in mm."]),
  "rsoi": dict(
    name="Ball Valve", event="Rickards (RSOI) 2025–26", units="millimeters", limit=50, level=7.0, expert=40, kind="test",
    viewer=dict(mode="pdf", pages=[("rsoi", i) for i in range(7)]),
@@ -462,7 +462,7 @@ TESTS = {
    asm=dict(key=None, note="Arrange the letters as in the assembly views."),
    links=[], setup=["Create a new Onshape document and set its units to <b>yards</b> (Document menu → Workspace units)."],
    skills=["Yard units", "Conic sketch (rho)", "Angled struts", "Ring with an elliptical cross-section"],
-   tips=["'DIMENSIONS ARE IN YARDS'. Modeling in inches makes every mass off by 46,656× (36³).",
+   tips=["'DIMENSIONS ARE IN YARDS'. Modeling in inches makes every volume off by 46,656× (36³).",
          "Use Onshape's Conic sketch tool for the S groove, not a spline."]),
  "lasso": dict(
    name="Stapler", event="LASA (LASSO) Invitational", units="millimeters", limit=50, level=7.9, expert=45, kind="test",
@@ -563,10 +563,9 @@ for pid, P in PEL.items():
                "The drawings are the PDF tabs; the part studios with the same names are empty, ready for you. Provided: " + PD["given"] + "."]
               + ([f"You also need {PD['add']}."] if PD.get("add") else []),
         skills=["Full test: every part plus the assembly"],
-        tips=["Assign each material from the drawing before you check the mass."]
+        tips=["Assign each material from the drawing: volumes don't need it, but the assembly's center of mass does."]
              + ([f"In the assembly, {PD['count']}."] if PD.get("count") else [])
-             + ["Masses here are in " + {"lb": "pounds", "g": "grams"}[PD["mu"]] + " and the center of mass in "
-                + {"in": "inches", "mm": "millimeters"}[PD["lu"]] + ", the answer-key document's units. Enter yours in any unit; the checker converts."])
+             + ["The center of mass is in " + {"in": "inches", "mm": "millimeters"}[PD["lu"]] + ", the answer-key document's units. Enter volumes and the COM in any unit; the checker converts."])
 for _k in EXCLUDED: TESTS.pop(_k, None)   # library tests are added above, so drop excluded ones again
 
 # Tests drawn in tournament PDF packets: the hosted copy has no packets, so every one needs a public source.
@@ -814,6 +813,29 @@ def day_href(D, up=""):
 def hm(m):
     return (f"{m // 60} h" + (f" {m % 60:02d} min" if m % 60 else "")) if m >= 60 else f"{m} min"
 
+# ---------------------------------------------------------------- volume keys
+# The 2027 rules score each part by its VOLUME. Keys above are masses (what the answer models and keys report), so the
+# build turns each into a volume with the density Onshape's material library gives that material (kg/m^3).
+DENS = json.load(open(os.path.join(ROOT, "_build", "densities.json"), encoding="utf8"))
+G_PER = {"g": 1.0, "kg": 1000.0, "lb": 453.59237, "oz": 28.349523125}
+MM3_PER = {"mm³": 1.0, "in³": 16387.064}
+_missing = set()
+
+def vol_unit(T):
+    return "mm³" if T["units"].startswith("milli") else "in³"
+
+def vol_key(tid, T, p):
+    """Volume key in the test's units, or None when the part's density isn't known."""
+    fix = DENS["parts"].get(f"{tid}:{p['name']}")
+    if fix is not None:
+        return fix / MM3_PER[vol_unit(T)]
+    rho = DENS["materials"].get(p["mat"])
+    if rho is None:
+        raise SystemExit(f"{tid}: {p['name']} is made of {p['mat']!r}, which has no density in _build/densities.json")
+    m, u = p["key"]
+    mm3 = m * G_PER[u] / (rho / 1e6)           # g / (g per mm^3)
+    return mm3 / MM3_PER[vol_unit(T)]
+
 def has_key_link(T):
     return any(l[2] == "key" for l in T["links"])
 
@@ -822,19 +844,17 @@ def items_for_test(tid):
     lu = "mm" if T["units"].startswith("milli") else "in"
     for i, p in enumerate(T["parts"]):
         it = dict(id=f"p{i}", qid=f"t:{tid}:p{i}", label=p["name"], sub="Material: " + p["mat"])
-        if p.get("key"):
-            it.update(kind="mass", unit=p["key"][1], key=b64(p["key"][0]))
+        v = vol_key(tid, T, p) if (p.get("key") or f"{tid}:{p['name']}" in DENS["parts"]) else None
+        if v is not None:
+            it.update(kind="vol", unit=vol_unit(T), key=b64(float(f"{v:.6g}")))
             if p.get("tol"): it["tol"] = p["tol"]
         else:
-            it.update(kind="manual", record="mass", unit="g" if lu == "mm" else "lb", model=model)
+            it.update(kind="manual", record="vol", unit=vol_unit(T), model=model)
         items.append(it)
     A = T.get("asm")
     if not A:
         return items
     k = A.get("key")
-    if k and k.get("mass"):
-        items.append(dict(id="am", qid=f"t:{tid}:am", label="Assembly · total mass", sub="Whole assembly, including provided parts",
-                          kind="mass", unit=k["mass"][1], key=b64(k["mass"][0])))
     if k and k.get("com"):
         items.append(dict(id="ac", qid=f"t:{tid}:ac", label="Assembly · center of mass", sub=A.get("note") or "X, Y, Z from Mass properties in the assembly",
                           kind="com", unit=k["unit"], key=b64(list(k["com"])), tol=A.get("tol")))
@@ -1216,7 +1236,7 @@ The <b>{E(T['event'])}</b> drawings are here:</p><ul class="plain src-list">{src
 
 def write_calendar(days):
     n = len(days)
-    descs = ["Gentle full tests, the first library tests and difficulty 3–4 practice parts with generous targets. Build the habits: read the title block, assign the material, check the mass after every part.",
+    descs = ["Gentle full tests, the first library tests and difficulty 3–4 practice parts with generous targets. Build the habits: read the title block, assign the material, check the volume after every part.",
              "Patterns, hole features, many-part assemblies, provided parts, the first Model Mania parts. Targets fall toward about 2× a strong modeler's time.",
              "Unit traps, conics, sweeps, dense detail, Model Mania's drafted and shelled parts and the hardest Weekday Weekend parts, with a full test almost every day. Targets end near tournament pace, and MIT 2026 is the final exam."]
     phases, last = "", -1
@@ -1378,7 +1398,7 @@ def write_pages():
             f'<li><a href="{E(u)}" target="_blank" rel="noopener"><b>{E(t)}</b></a><div class="muted small">{E(d)}</div></li>' for t, u, d in rows) + "</ul></section>"
     res += """<section class="card"><h2>Habits of <span class="mk amb">state-level</span> modelers</h2><ul class="tri">
     <li><b>Read the title block first:</b> units, material, scale. MVSO's yards and ATX's "no material = 0 points" are real traps.</li>
-    <li><b>Check mass after every part,</b> not at the end.</li>
+    <li><b>Check volume after every part,</b> not at the end.</li>
     <li><b>One sketch, many features.</b> Biggest feature first, then cut. Symmetric extrudes keep origins centered.</li>
     <li><b>Patterns, never copies</b> for teeth, tabs, bolt circles and staples.</li>
     <li><b>Mates in order:</b> fix the base where the test says, then fasten or revolute the rest.</li>
@@ -1407,7 +1427,7 @@ def cats_for(text, ck, lv=0):
     if SKT_RE.search(text): c.append("Sketching")
     if ADV_RE.search(text): c.append("Advanced Features")
     if DRW_RE.search(text) or lv >= 5: c.append("Technical Drawings")
-    if ck == "mass": c.append("Mass Properties")
+    if ck in ("mass", "vol"): c.append("Mass Properties")
     return c
 
 def build_catalog(days):

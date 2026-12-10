@@ -135,3 +135,11 @@ Access check, 2026-12-09: every test must be reachable from the hosted site.
   - Columbia (cu) is in EXCLUDED: its drawings aren't published anywhere public.
   - Practice Exam Library documents open only for signed-in Onshape users (anonymous API: 403). Purdue's drawings
     moved to the Test Exchange because the competitor document is no longer public.
+
+Volume scoring, 2026-12-09 (2027 rules score each part by VOLUME, the assembly by center of mass):
+  - Part keys stay masses in TESTS/PEL_DATA (what answer models and printed keys report). build.py turns each into a
+    volume key with densities.json: "materials" = Onshape Material Library densities (kg/m^3, read from the library
+    document 2718281828459eacfeeda11f), "parts" = exact model volumes (mm^3) for parts with no material.
+    The build stops on a keyed part whose material has no density; add it to densities.json.
+  - Weekday Weekend and Model Mania checkers are external and still use mass (WDWE: 1020 kg/m^3).
+  - Each finished attempt saves a per-item log (attempts[].log) that Analytics shows in the Accuracy log card.

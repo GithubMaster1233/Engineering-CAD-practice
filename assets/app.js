@@ -167,6 +167,9 @@
 
   /* ---------- session ---------- */
   var MASS = { lb: 453.59237, oz: 28.349523125, g: 1, kg: 1000 };
+  var VOL = { 'mm³': 1, 'cm³': 1000, 'in³': 16387.064, 'm³': 1e9 };
+  function measure(it) { return it.kind === 'com' || it.record === 'com' ? 'len' : it.kind === 'vol' || it.record === 'vol' ? 'vol' : 'mass'; }
+  function unitsOf(it) { return { len: LEN, vol: VOL, mass: MASS }[measure(it)]; }
   var LEN = { 'in': 25.4, mm: 1, cm: 10, m: 1000, yd: 914.4 };
   var NUM_RE = /[-+−]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi;
 
@@ -175,6 +178,14 @@
   }
   function unitFromText(s, kind) {
     s = String(s).toLowerCase();
+    if (kind === 'vol') {
+      s = s.replace(/\^\s*3|\*\*\s*3/g, '³');
+      if (/mm\s*(?:³|3\b)|cubic\s*mill/.test(s)) return 'mm³';
+      if (/cm\s*(?:³|3\b)|\bcc\b|cubic\s*cent/.test(s)) return 'cm³';
+      if (/in\s*(?:³|3\b)|cubic\s*inch/.test(s)) return 'in³';
+      if (/(?:^|[^a-z])m\s*(?:³|3\b)|cubic\s*met/.test(s)) return 'm³';
+      return null;
+    }
     if (kind === 'mass') {
       if (/ounce|\boz/.test(s)) return 'oz';
       if (/\blb|pound/.test(s)) return 'lb';
@@ -208,7 +219,7 @@
     /* ----- render items ----- */
     var wrap = $('#items');
     S.items.forEach(function (it) {
-      var unitOpts = (it.kind === 'com' || it.record === 'com') ? Object.keys(LEN) : Object.keys(MASS);
+      var M = measure(it), word = M === 'vol' ? 'volume' : 'mass', unitOpts = Object.keys(unitsOf(it));
       var sel = '<select class="unit" aria-label="unit">' + unitOpts.map(function (u) {
         return '<option' + (u === it.unit ? ' selected' : '') + '>' + u + '</option>';
       }).join('') + '</select>';
@@ -217,13 +228,13 @@
         ? ['X', 'Y', 'Z'].map(function (a, i) {
             return '<label class="ax"><span>' + a + '</span><input inputmode="decimal" autocomplete="off" data-i="' + i + '" placeholder="' + a.toLowerCase() + '"></label>';
           }).join('') + sel
-        : '<input inputmode="decimal" autocomplete="off" data-i="0" placeholder="mass">' + sel;
+        : '<input inputmode="decimal" autocomplete="off" data-i="0" placeholder="' + word + '">' + sel;
       var action = it.kind === 'manual'
         ? '<button class="btn btn-sm btn-ghost" data-do="manual">' + (it.wdwe ? 'Site says correct ✓' : it.video ? 'Matches the video ✓' : it.model ? 'Matches answer model ✓' : 'Done, matches drawing ✓') + '</button>'
         : '<button class="btn btn-sm" data-do="check">Check</button>';
       var badge = it.kind === 'manual'
         ? '<span class="tag tag-self">' + (it.wdwe ? 'checked on the part page' : it.video ? 'compare with the video' : it.model ? 'compare in Onshape' : 'self-check') + '</span>'
-        : '<span class="tag tag-key">' + (isCom ? 'center of mass' : 'mass') + ' keyed</span>';
+        : '<span class="tag tag-key">' + (isCom ? 'center of mass' : word) + ' keyed</span>';
       var el = document.createElement('div');
       el.className = 'item'; el.setAttribute('data-id', it.id);
       var Q = window.ECAD && it.qid ? window.ECAD.q(it.qid) : null;
@@ -232,14 +243,14 @@
         '<div class="item-msg" role="status"></div>' +
         (it.kind === 'manual' ? '<div class="item-foot muted small">' + (it.wdwe ? 'Enter your mass in the answer box on the part page (left). When it says correct, press the button. You can also note your mass here.'
           : it.video ? 'Type your mass, then check it against the <a href="' + it.video + '" target="_blank" rel="noopener">solution video</a> (the answer is near the end).'
-          : isCom ? 'Type your COM to save it (optional).' : 'Type your mass to save it (optional).') + '</div>'
+          : isCom ? 'Type your COM to save it (optional).' : 'Type your ' + word + ' to save it (optional).') + '</div>'
           : '<div class="item-foot"><button class="linkbtn small" data-do="reveal">Show answer</button></div>');
       wrap.appendChild(el);
 
       var s0 = st.items[it.id];
       if (s0) {
         $$('input', el).forEach(function (inp, i) { if (s0.vals[i] != null) inp.value = s0.vals[i]; });
-        if (s0.unit) $('select', el).value = s0.unit;
+        if (s0.unit && unitOpts.indexOf(s0.unit) >= 0) $('select', el).value = s0.unit;
       }
       $$('input', el).forEach(function (inp) {
         inp.addEventListener('input', function () {
@@ -249,7 +260,7 @@
               var ins = $$('input', el); ins[0].value = n[0]; ins[1].value = n[1]; ins[2].value = n[2];
             }
           }
-          var u = unitFromText(inp.value, isCom ? 'len' : 'mass');
+          var u = unitFromText(inp.value, M);
           if (u && unitOpts.indexOf(u) >= 0) $('select', el).value = u;
           var s = itemState(it.id);
           s.vals = $$('input', el).map(function (x) { return x.value; });
@@ -334,12 +345,20 @@
       S.items.forEach(function (it) {
         var s = st.items[it.id] || {}; splits[it.id] = s.at; if (s.revealed || (s.tutor || 0) >= 2) assisted = true; if (!s.ok) incomplete = true;
       });
-      st.attempts.push({ end: new Date().toISOString(), ms: st.acc, assisted: assisted, incomplete: incomplete, splits: splits });
+      st.attempts.push({ end: new Date().toISOString(), ms: st.acc, assisted: assisted, incomplete: incomplete, splits: splits, log: attemptLog() });
       persist();
       recordEvents(st.acc);
       paint();
     }
     /* One ranked event per item. Block time is shared out by each part's expected time. Only the first finished attempt is rated. */
+    /* What Analytics shows for this attempt: which test, and how each item went. */
+    function attemptLog(T) {
+      return { title: S.title, day: S.day, kind: S.kind, href: location.pathname.split('/').slice(-3).join('/'),
+        items: S.items.map(function (it) {
+          var s = st.items[it.id] || {}, r = T && T.scores[it.id];
+          return { l: it.label, ok: !!s.ok, tr: s.tries || 0, rv: !!s.revealed, a: s.tutor || 0, self: it.kind === 'manual', pts: r && r.pts != null ? Math.round(r.pts * 10) / 10 : null };
+        }) };
+    }
     function recordEvents(ms) {
       var X = window.ECAD; if (!X) return;
       var w = S.items.map(function (it) { var q = X.q(it.qid); return q ? q.ex : 1; }), sum = w.reduce(function (a, b) { return a + b; }, 0) || 1;
@@ -354,11 +373,11 @@
       st.eloDelta = X.elo().r - before; persist();
     }
     /* ----- tournament run: one sitting, a countdown, no checking until you turn in ----- */
-    /* Official Science Olympiad Engineering CAD scoring (rules, section 4):
-         each named part   IPS = 100 (1 - |m_you - m_key| / m_key), never below 0
+    /* Official Science Olympiad Engineering CAD scoring (2027 rules):
+         each named part   IPS = 100 (1 - |V_you - V_key| / V_key), never below 0
          the assembly      IAS = 100 (1 - |dX|/3 - |dY|/3 - |dZ|/3), d = (CoM_you - CoM_key) / CoM_key on each axis, never below 0
          event score = the sum of every IPS plus the IAS; ties go to the lower modeling time.
-       The assembly's total mass isn't scored. Items with no published key are scored from the answer model's
+       Items with no published key are scored from the answer model's
        value, which you type in after turning in. */
     var canTourn = !!S.limit && S.kind !== 'practice';
     function inTourn() { return st.mode === 'tourn' && st.status === 'running'; }
@@ -367,12 +386,12 @@
     function scored(it) { return it.id !== 'am'; }
     function firstNum(x) { var m = window.ECAD.nums(x); return m.length ? m[0] : NaN; }
     function scoreItem(it) {
-      var s = st.items[it.id] || {}, com = isCom(it), F = com ? LEN : MASS;
+      var s = st.items[it.id] || {}, com = isCom(it), F = unitsOf(it), su = F[s.unit] ? s.unit : it.unit;
       var you = (s.vals || []).slice(0, com ? 3 : 1).map(firstNum);
       if (!you.length || you.length < (com ? 3 : 1) || you.some(isNaN)) return { pts: 0, note: 'No answer' };
-      var key = it.kind === 'manual' ? s.mkey : window.ECAD.keyOf({ key: it.key }), keyUnit = it.kind === 'manual' ? (s.unit || it.unit) : it.unit;
+      var key = it.kind === 'manual' ? s.mkey : window.ECAD.keyOf({ key: it.key }), keyUnit = it.kind === 'manual' ? su : it.unit;
       if (key == null || (com ? !Array.isArray(key) || key.some(isNaN) : isNaN(key))) return { pts: null, note: 'Type the answer model\'s value below to score this' };
-      var f = F[s.unit || it.unit] / F[keyUnit];
+      var f = F[su] / F[keyUnit];
       if (!com) { var d = Math.abs(you[0] * f - key) / Math.abs(key); return { pts: Math.max(0, 100 * (1 - d)), err: d }; }
       var mag = Math.sqrt(key[0] * key[0] + key[1] * key[1] + key[2] * key[2]) || 1;
       // An axis whose correct value is zero can't be divided by: within 0.1% of the CoM's distance from the origin counts as exact, otherwise a full miss.
@@ -408,7 +427,7 @@
         if (it.kind !== 'manual' && !s.ok && it.qid && X && (s.vals || []).some(function (v) { return v; }))
           X.logError({ q: it.qid, ans: s.vals.join(', ') + ' ' + (s.unit || it.unit), correct: X.keyText(X.q(it.qid) || { ck: it.kind, u: it.unit, key: it.key }), msg: 'Tournament run: ' + Math.round(r.pts) + ' of 100 points', type: isCom(it) ? 'com-axis' : (r.err > 0.25 ? 'big' : ''), a: 0, ms: st.acc, src: 'tourn' });
       });
-      st.attempts.push({ end: new Date().toISOString(), ms: st.acc, assisted: false, incomplete: S.items.some(function (it) { return !st.items[it.id].ok; }), splits: splits, tourn: T });
+      st.attempts.push({ end: new Date().toISOString(), ms: st.acc, assisted: false, incomplete: S.items.some(function (it) { return !st.items[it.id].ok; }), splits: splits, tourn: T, log: attemptLog(T) });
       persist(); recordEvents(st.acc); paint();
       if (auto) alert('Time! Your answers were turned in. Your score sheet is on the right.');
     }
@@ -425,14 +444,14 @@
       if (T.v !== 2) { box.innerHTML = '<h2>🏁 Score sheet</h2><p class="muted small">This run used an older scoring scheme. Start a new run for an official-formula score sheet.</p>'; return; }
       var prev = st.attempts.filter(function (x) { return x.tourn && x.tourn.v === 2 && x !== a; });
       var rows = S.items.filter(scored).map(function (it) {
-        var s = st.items[it.id] || {}, r = T.scores[it.id] || { pts: 0 }, com = isCom(it), u = s.unit || it.unit;
+        var s = st.items[it.id] || {}, r = T.scores[it.id] || { pts: 0 }, com = isCom(it), u = unitsOf(it)[s.unit] ? s.unit : it.unit;
         var ans = (s.vals || []).filter(function (v) { return v; }).join(', ');
         var pts = r.pts == null ? '<span class="muted">pending</span>' : '<b class="' + (r.pts >= 99 ? 'pt-full' : r.pts >= 90 ? 'pt-part' : 'pt-zero') + '">' + f1(r.pts) + '</b><span class="muted"> / 100</span>';
         var detail = r.axes ? '<div class="muted tiny">' + ['X', 'Y', 'Z'].map(function (ax, i) { return ax + ' −' + f1(100 * r.axes[i] / 3); }).join(' · ') + '</div>' : r.note && r.pts === 0 ? '<div class="muted tiny">' + r.note + '</div>' : '';
         var mk = '';
         if (it.kind === 'manual' && ans) {
           var cur = s.mkey == null ? [] : [].concat(s.mkey);
-          mk = '<div class="mkey"><span class="tiny muted">Answer model\'s ' + (com ? 'X, Y, Z' : 'mass') + ' (' + u + '):</span> ' + (com ? [0, 1, 2] : [0]).map(function (i) {
+          mk = '<div class="mkey"><span class="tiny muted">Answer model\'s ' + (com ? 'X, Y, Z' : measure(it) === 'vol' ? 'volume' : 'mass') + ' (' + u + '):</span> ' + (com ? [0, 1, 2] : [0]).map(function (i) {
             return '<input inputmode="decimal" data-mkey="' + it.id + '" data-i="' + i + '" value="' + (cur[i] != null && !isNaN(cur[i]) ? cur[i] : '') + '" aria-label="answer model value">'; }).join('') + '</div>';
         }
         return '<tr><td>' + it.label + (it.id === 'ac' ? ' <span class="muted tiny">(IAS)</span>' : ' <span class="muted tiny">(IPS)</span>') + '</td><td>' +
@@ -446,7 +465,7 @@
         (prev.length ? '<p class="small">Earlier runs here: ' + prev.map(function (x) { return '<b>' + f1(x.tourn.pts) + '</b> in ' + fmt(x.ms); }).join(', ') + '</p>' : '') +
         '<table class="mini tsheet-t"><thead><tr><th>Item</th><th>Your answer</th><th>Points</th></tr></thead><tbody>' + rows + '</tbody></table>' +
         (lost.length ? '<p class="small"><b>Where points went:</b> ' + lost.map(function (x) { return x[0] + ' (−' + f1(x[1]) + ')'; }).join(', ') + '.</p>' : T.pending ? '' : '<p class="small"><b>Perfect sheet.</b> Next time, beat ' + fmt(a.ms) + '.</p>') +
-        '<p class="muted tiny">Scored with the official Science Olympiad Engineering CAD formulas (rules section 4): each part earns 100 × (1 − its mass error as a fraction of the correct mass); ' +
+        '<p class="muted tiny">Scored with the official Science Olympiad Engineering CAD formulas (2027 rules): each part earns 100 × (1 − its volume error as a fraction of the correct volume); ' +
         'the assembly earns 100 × (1 − the average of its X, Y and Z center-of-mass errors, each as a fraction of the correct value); nothing goes below 0. Highest total wins; ties go to the lower modeling time.' +
         (hasAm ? ' The assembly\'s total mass isn\'t part of the official score.' : '') + ' The answer key stays hidden: use <b>Show answer</b> under an item if you want to see it.</p>';
       $$('[data-mkey]', box).forEach(function (inp) {

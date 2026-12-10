@@ -578,3 +578,10 @@ body.is-tourn .item-foot { display: none; }
 
 .mkey { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .mkey input { width: 6.5em; font: inherit; font-size: .8rem; padding: 3px 6px; }
+
+/* analytics: accuracy log */
+.tlog summary { cursor: pointer; }
+.tlog summary a { font-weight: 600; }
+.tlog-items { margin: 6px 0 2px; }
+.tlog-items li { padding: 2px 0; }
+.tlog-items .good { color: var(--good, #2e8b57); }

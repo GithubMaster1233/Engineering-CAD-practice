@@ -24,10 +24,12 @@ NDAYS = 52
 RETESTS = ["colthornet", "ggso", "carmel"]   # benchmark retests: early, middle, late (keyed tests)
 RETEST_BUMP = 1.5                   # a retest is placed (and counted) this many levels above the test: same drawings, faster clock
 M_START, M_END = 3.0, 1.3          # target = expert time x multiplier, tightening from novice to state pace
-DAY_LO, DAY_MID, DAY_HI = 70, 110, 160    # timed modeling minutes per day (plus REVIEW => 2-3 hours)
+DAY_LO, DAY_MID, DAY_HI = 70, 110, 145    # timed modeling minutes per day; REVIEW is added on top (max 3 h a day)
 PRACTICE_PAD = 25                   # a day without a full test is planned this much longer, so it stays 2+ hours once retimed
-FINAL_DAYS = 16                     # in the last 16 days a full test's target is never above its tournament limit
+FINAL_DAYS = 16                     # the last 16 days all have a full test
 REVIEW = 35                         # minutes of review at the end of each day
+DAY_MAX_TOTAL = 180                 # no day (modeling + review) longer than 3 hours ...
+DAY_SLACK = 5                       # ... give or take a few minutes of rounding
 WD_MIN = 4                          # Weekday Weekend parts start at site difficulty 4/10 (raised from 3 so the first weeks start harder)
 
 def od(did, wid, eid=None):
@@ -612,14 +614,15 @@ def r5(x):
     return int(max(10, 5 * round(x / 5)))
 
 
-DAY_ADD = {2: ["049"]}   # day number -> extra practice parts (user request 2026-12-09: one more practice part on day 2)
+DAY_ADD = {}   # e.g. {2: ["049"]}: hand-picked extra parts for particular days (day 2 got 049 until the solo recalibration made it a full day)
 
 def plan():
     """Full tests go in level order: every other day at first, then every day to the end (see slots below).
     Single practice parts, also in level order, are split into NDAYS consecutive groups that top each day up to
     DAY_LO..DAY_HI modeling minutes. Finally the days are put in order of difficulty."""
     reserved = {p for t in TESTS.values() for p in t.get("fallback", [])}
-    pool = [P for k, P in PARTS.items() if k not in reserved and P["level"] >= WD_MIN]
+    added = {pid for pids in DAY_ADD.values() for pid in pids}
+    pool = [P for k, P in PARTS.items() if k not in reserved and k not in added and P["level"] >= WD_MIN]
     by_d = {}
     for P in sorted((P for P in pool if P["src"] == "wd"), key=lambda P: (P["diff"], P["expert"])):
         by_d.setdefault(P["diff"], []).append(P)
@@ -653,59 +656,77 @@ def plan():
     for d, tids in tday.items():
         for tid, rt in tids:
             T = TESTS[tid]; m = mult(d / (N - 1)); tg = r5(T["expert"] * m)
-            if d >= N - FINAL_DAYS: tg = min(tg, T["limit"])   # final stretch: the real tournament clock
             titems[d].append(dict(kind="retest" if rt else T["kind"], test=tid, level=T["level"] + (RETEST_BUMP if rt else 0), expert=T["expert"],
                                   mult=min(m, tg / T["expert"]), target=tg)); tmin[d] += tg
-    pitems = []
-    for j, P in enumerate(parts):
-        m = mult((j + 0.5) / len(parts))
-        pitems.append(dict(kind="part", part=P["id"], level=P["level"], expert=P["expert"], mult=m, target=max(5, int(round(P["expert"] * m)))))
-    n = len(pitems)
-    pre = [0]
-    for x in pitems: pre.append(pre[-1] + x["target"])
-    INF = float("inf")
-    best = [[INF] * (n + 1) for _ in range(N + 1)]; prev = [[0] * (n + 1) for _ in range(N + 1)]
-    best[0][0] = 0.0
-    for d in range(1, N + 1):
-        for j in range(n + 1):
-            for i in range(j, -1, -1):
-                s = tmin[d - 1] + pre[j] - pre[i]
-                if s > DAY_HI: break
-                if s >= DAY_LO + (PRACTICE_PAD if not tmin[d - 1] else 0) and best[d - 1][i] + (s - DAY_MID) ** 2 < best[d][j]:
-                    best[d][j] = best[d - 1][i] + (s - DAY_MID) ** 2; prev[d][j] = i
-    assert best[N][n] < INF, f"could not fit {pre[-1] + sum(tmin)} min of material into {N} days of {DAY_LO}-{DAY_HI} min"
-    cuts, j = [], n
-    for d in range(N, 0, -1):
-        i = prev[d][j]; cuts.append((i, j)); j = i
-    chunks = [titems[d] + pitems[i:j] for d, (i, j) in enumerate(reversed(cuts))]
-    lvl = lambda ch: sum(x["level"] * x["expert"] for x in ch) / sum(x["expert"] for x in ch)   # weighted by work, not by allowance
-    # A Model Mania Phase 2 edits its Phase 1 part: if the level sort put it first, swap the two parts' places and sort again.
-    for _ in range(10):
-        chunks.sort(key=lvl)     # local swaps only: both streams are already in level order
-        pos = {x["part"]: (k, i) for k, ch in enumerate(chunks) for i, x in enumerate(ch) if x["kind"] == "part"}
-        bad = [(pid, P["after"]) for pid, P in PARTS.items() if P.get("after") in pos and pid in pos and pos[pid][0] < pos[P["after"]][0]]
-        if not bad: break
-        for pid, pre_id in bad:
-            (k1, i1), (k2, i2) = pos[pid], pos[pre_id]
-            chunks[k1][i1], chunks[k2][i2] = chunks[k2][i2], chunks[k1][i1]
-    assert not bad, f"Phase 2 before Phase 1: {bad}"
-    # Hand-picked extra parts for particular days (on top of the planner's choice), added after the days are ordered.
-    for dn, pids in DAY_ADD.items():
-        for pid in pids:
-            assert all(x.get("part") != pid for ch in chunks for x in ch), f"{pid} is already on the calendar"
-            P = PARTS[pid]
-            chunks[dn - 1].append(dict(kind="part", part=pid, level=P["level"], expert=P["expert"], mult=0, target=0))
-    # Every item's time allowance comes from the day it landed on, so the clock tightens every single day.
-    for k, chunk in enumerate(chunks):
-        m = mult(k / (N - 1))
-        for x in chunk:
-            T = TESTS.get(x.get("test")) if x["kind"] != "part" else None
-            if T is None:
-                x["target"] = max(5, int(round(x["expert"] * m))); x["mult"] = m
-            else:
-                tg = r5(x["expert"] * m)
-                if k >= N - FINAL_DAYS: tg = min(tg, T["limit"])   # final stretch: the real tournament clock
-                x["target"] = tg; x["mult"] = min(m, tg / x["expert"])
+    # The day packer fills days to DAY_HI modeling minutes. If even that can't hold every practice part beside the full
+    # tests, the easiest Weekday Weekend part is left off the calendar and the packer tries again.
+    CAP = DAY_MAX_TOTAL - REVIEW
+    tot = lambda ch: sum(x["target"] for x in ch)
+    hi = [DAY_HI] * N
+    for _attempt in range(60):
+        pitems = []
+        for j, P in enumerate(parts):
+            m = mult((j + 0.5) / len(parts))
+            pitems.append(dict(kind="part", part=P["id"], level=P["level"], expert=P["expert"], mult=m, target=max(5, int(round(P["expert"] * m)))))
+        n = len(pitems)
+        pre, preE = [0], [0]
+        for x in pitems: pre.append(pre[-1] + x["target"]); preE.append(preE[-1] + x["expert"])
+        INF = float("inf")
+        best = [[INF] * (n + 1) for _ in range(N + 1)]; prev = [[0] * (n + 1) for _ in range(N + 1)]
+        best[0][0] = 0.0
+        for d in range(1, N + 1):
+            for j in range(n + 1):
+                for i in range(j, -1, -1):
+                    s = tmin[d - 1] + pre[j] - pre[i]
+                    if s > max(hi[d - 1], tmin[d - 1]): break   # a long test day takes no extra parts
+                    if s >= DAY_LO + (PRACTICE_PAD if not tmin[d - 1] else 0) and best[d - 1][i] + (s - DAY_MID) ** 2 < best[d][j]:
+                        best[d][j] = best[d - 1][i] + (s - DAY_MID) ** 2; prev[d][j] = i
+        if best[N][n] == INF:   # too much practice for the room left beside the full tests: drop the easiest Weekday Weekend part
+            wd = [P for P in parts if P["src"] == "wd"]
+            assert wd, f"could not fit {pre[-1] + sum(tmin)} min of material into {N} days of {DAY_LO}-{DAY_HI} min"
+            parts.remove(min(wd, key=lambda P: (P["level"], P["expert"]))); continue
+        cuts, j = [], n
+        for d in range(N, 0, -1):
+            i = prev[d][j]; cuts.append((i, j)); j = i
+        chunks = [[dict(x, slot=d) for x in titems[d] + pitems[i:j]] for d, (i, j) in enumerate(reversed(cuts))]
+        lvl = lambda ch: sum(x["level"] * x["expert"] for x in ch) / sum(x["expert"] for x in ch)   # weighted by work, not by allowance
+        # A Model Mania Phase 2 edits its Phase 1 part: if the level sort put it first, swap the two parts' places and sort again.
+        for _ in range(10):
+            chunks.sort(key=lvl)     # local swaps only: both streams are already in level order
+            pos = {x["part"]: (k, i) for k, ch in enumerate(chunks) for i, x in enumerate(ch) if x["kind"] == "part"}
+            bad = [(pid, P["after"]) for pid, P in PARTS.items() if P.get("after") in pos and pid in pos and pos[pid][0] < pos[P["after"]][0]]
+            if not bad: break
+            for pid, pre_id in bad:
+                (k1, i1), (k2, i2) = pos[pid], pos[pre_id]
+                chunks[k1][i1], chunks[k2][i2] = chunks[k2][i2], chunks[k1][i1]
+        assert not bad, f"Phase 2 before Phase 1: {bad}"
+        # Hand-picked extra parts for particular days (DAY_ADD), added after the days are ordered.
+        for dn, pids in DAY_ADD.items():
+            for pid in pids:
+                assert all(x.get("part") != pid for ch in chunks for x in ch), f"{pid} is already on the calendar"
+                P = PARTS[pid]
+                chunks[dn - 1].append(dict(slot=None, kind="part", part=pid, level=P["level"], expert=P["expert"], mult=0, target=0))
+        # Every item's time allowance comes from the day it landed on, so the clock tightens every single day.
+        for k, chunk in enumerate(chunks):
+            m = mult(k / (N - 1))
+            for x in chunk:
+                T = TESTS.get(x.get("test")) if x["kind"] != "part" else None
+                if T is None:
+                    x["target"] = max(5, int(round(x["expert"] * m))); x["mult"] = m
+                else:
+                    tg = r5(x["expert"] * m)
+                    x["target"] = tg; x["mult"] = min(m, tg / x["expert"])
+        break
+    # A hand-picked part takes the place of its day's own easy practice parts when the day would pass 3 hours.
+    linked = {pid for pid, P in PARTS.items() if P.get("after")} | {P["after"] for P in PARTS.values() if P.get("after")}
+    for dn in DAY_ADD:
+        ch = chunks[dn - 1]
+        while tot(ch) > CAP:
+            own = [x for x in ch if x["kind"] == "part" and x["slot"] is not None and x["part"] not in linked]
+            assert own, f"day {dn} is over {DAY_MAX_TOTAL} min with only fixed items"
+            ch.remove(min(own, key=lambda x: (x["level"], x["expert"])))
+    # Re-timing after the difficulty sort can leave a day a minute or three over; more than DAY_SLACK is a planning error.
+    assert all(tot(ch) <= CAP + DAY_SLACK for ch in chunks), [(k + 1, tot(ch)) for k, ch in enumerate(chunks) if tot(ch) > CAP + DAY_SLACK]
     days = []
     for k, chunk in enumerate(chunks):
         blocks = []
@@ -796,6 +817,23 @@ for _t, (_lv, _g) in RERATE.items():
     _T["why"] += (f" Re-rated to {_lv:.1f} (from {_T['level']:.1f}): its parts' geometry alone rates {_g:.1f}"
                   + (f", and library tests sit {LIB_DISCOUNT} below an invitational of the same size." if _T.get("lib") else "."))
     _T["level"] = _lv
+
+# ---------------------------------------------------------------- solo expert times (2026-12-09)
+# Every test is modeled by ONE person here. A test's expert time is what a strong modeler needs alone: 3 min to read
+# the packet, the parts, then the assembly (2 min + 1 per part). Modeling time is (10 + 1.5 x level) x parts^0.6:
+# test writers keep the total work near the 50-min limit, so tests with many parts have small ones (washers, pegs).
+# Where the answer key's feature count was measured, it is averaged in (0.9 min per feature, 0.45 per sketch).
+# Check: a strong pair (SOLO x faster than one person) then needs ~16 min for the easiest invitational, ~42 for
+# Lasso and ~48 for MIT, inside the 50-min limit as a hard state-level test should be.
+SOLO = 1.7   # a pair splitting the parts is about 1.7x faster than one person: the 50-min team limit is ~85 min solo
+def solo_expert(tid, T):
+    n = len(T["parts"]); rule = (10 + 1.5 * T["level"]) * n ** 0.6
+    m = MEASURED.get(tid)
+    model = (rule + 0.9 * (m[1] + m[2] / 2)) / 2 if m else rule
+    return int(round(3 + model + ((2 + 1.0 * n) if T.get("asm") else 0)))
+for _t, _T in TESTS.items():
+    _T["expert"] = solo_expert(_t, _T)
+    _T["solo_limit"] = int(5 * round(_T["limit"] * SOLO / 5))
 
 # ---------------------------------------------------------------- helpers
 def b64(obj):
@@ -1043,10 +1081,10 @@ def res_cards(T, up, block_id):
 # ---------------------------------------------------------------- pages
 def block_html(D, B, up):
     head = (f'<div class="block-head"><span class="hand">Block {B["k"]}</span><span class="mk {MARK[B["kind"]]}">{kind_label(B)}</span>'
-            f'<span class="muted small">target {hm(B["target"])}</span></div>')
+            f'<span class="muted small">target <span data-tmin="{B["target"]}">{hm(B["target"])}</span></span></div>')
     pill = f'<span class="status-pill" data-status="{B["id"]}"></span>'
     if B["kind"] == "practice":
-        rows = "".join(f'<li class="part-row"><div><b>{E(PARTS[p]["label"])}</b><div class="muted small">{E(part_sub(PARTS[p]))} · target {B["ptargets"][p]} min</div></div>'
+        rows = "".join(f'<li class="part-row"><div><b>{E(PARTS[p]["label"])}</b><div class="muted small">{E(part_sub(PARTS[p]))} · target <span data-tmin="{B["ptargets"][p]}">{B["ptargets"][p]} min</span></div></div>'
                        f'<div class="part-btns"><a class="pill pill-lav sm" href="{E(PARTS[p]["url"])}" target="_blank" rel="noopener">📐 Drawing ↗</a>'
                        + (f'<a class="pill pill-ghost sm" href="{E(PARTS[p]["video"])}" target="_blank" rel="noopener" data-key-block="{B["id"]}">🔑 Solution video ↗</a>' if PARTS[p].get("video") else "")
                        + '</div></li>' for p in B["parts"])
@@ -1080,7 +1118,7 @@ def block_html(D, B, up):
                  "with your first try. It doesn't change your ELO, since you've seen these drawings.</p>")
     return f"""<section class="card block">{head}
   <h2>{'Retest: ' if B['kind'] == 'retest' else ''}{E(T['name'])}</h2>
-  <p class="muted">{E(T['event'])} · units <b>{E(T['units'])}</b> · tournament limit {T['limit']} min · level {T['level']:.1f}{' (estimate)' if T.get('conf', 1) < 0.5 else ''}</p>
+  <p class="muted">{E(T['event'])} · units <b>{E(T['units'])}</b> · tournament limit {T['limit']} min for two (≈ {T['solo_limit']} solo) · level {T['level']:.1f}{' (estimate)' if T.get('conf', 1) < 0.5 else ''}</p>
   {rnote}
   {res_cards(T, up, B['id'])}
   {noasm}
@@ -1092,7 +1130,7 @@ def block_html(D, B, up):
   <details class="more"><summary>Skills, tips, why it's here, all links</summary>
     <div class="two"><div><h3>Skills</h3><ul class="tri">{skills}</ul></div><div><h3>Tips</h3><ul class="tri">{tips}</ul></div></div>
     <h3>Why it's at level {T['level']:.1f}</h3><p>{E(T['why'])}</p>
-    <p class="muted small">{f"Target = the {T['limit']}-min tournament limit. In the last two weeks you race the real clock: anything unfinished at {T['limit']} min would score nothing at state." if B['target'] == T['limit'] and B['mult'] * T['expert'] <= T['limit'] + 0.01 and D['n'] > NDAYS - FINAL_DAYS else f"Target = {T['expert']} min (estimated state-level time) × {B['mult']:.2f} (today's novice allowance)."}</p>
+    <p class="muted small">{f"Target = {T['expert']} min (a strong modeler working alone: reading, {len(T['parts'])} part{'s' if len(T['parts']) > 1 else ''}{', the assembly' if T.get('asm') else ''}) × {B['mult']:.2f} (today's novice allowance), then adjusted to your own pace once you have enough finished blocks. The real event gives a team of two {T['limit']} min, about {T['solo_limit']} min for one person."}</p>
     <h3>Links</h3>{links_html(T, up)}
   </details>
 </section>"""
@@ -1104,14 +1142,14 @@ def write_day(D, prev_d, next_d):
     nav += (f'<a href="../{next_d["slug"]}/index.html">Day {next_d["n"]} &rarr;</a>' if next_d else '<span></span>')
     nav += '</nav>'
     total = D["target"] + REVIEW
-    steps = "".join(f'<li><b>Block {B["k"]} · {E(block_title(B))}</b> <span class="muted">· {kind_label(B).lower()} · {hm(B["target"])}</span></li>' for B in D["blocks"])
+    steps = "".join(f'<li><b>Block {B["k"]} · {E(block_title(B))}</b> <span class="muted">· {kind_label(B).lower()} · <span data-tmin="{B["target"]}">{hm(B["target"])}</span></span></li>' for B in D["blocks"])
     steps += f'<li><b>Review</b> <span class="muted">· {REVIEW} min</span>: open the <a href="{up}review.html">Review Lab</a> for anything due, compare with the answer models, and write down the one habit that cost the most time.</li>'
     blocks = "".join(block_html(D, B, up) for B in D["blocks"])
     body = f"""<main class="page">
 <header class="day-hero">
   <div class="hand kicker">Day {D['n']} of {NDAYS}</div>
   <h1>{E(day_title(D))}</h1>
-  <div class="chips">{lvl_chip(D['level'])}<span class="chip">about {hm(total)}</span><span class="chip">{len(D['blocks'])} timed block{'s' if len(D['blocks']) > 1 else ''}</span><span class="chip">pace {D['mult']:.1f}× expert</span><span class="chip">ranked</span></div>
+  <div class="chips">{lvl_chip(D['level'])}<span class="chip">about <span data-tmin="{D['target']}" data-tplus="{REVIEW}">{hm(total)}</span></span><span class="chip" data-pace-chip hidden></span><span class="chip">{len(D['blocks'])} timed block{'s' if len(D['blocks']) > 1 else ''}</span><span class="chip">pace {D['mult']:.1f}× expert</span><span class="chip">ranked</span></div>
 </header>
 <section class="card plan">
   <h2>Today's plan</h2>
@@ -1144,11 +1182,11 @@ def write_session(D, B):
         else:
             viewer = dict(mode="links")
         items = items_for_test(B["test"])
-        heading, sub, units, limit = ("Retest: " if B["kind"] == "retest" else "") + T["name"], T["event"], T["units"], T["limit"]
+        heading, sub, units, limit = ("Retest: " if B["kind"] == "retest" else "") + T["name"], T["event"], T["units"], T["solo_limit"]
         links = [(l, u) for l, u, _ in T["links"]]
         if V["mode"] == "pdf":
             links.insert(0, ("Open the PDF in a new tab", f"{up}pdf/tests/{T['id']}.pdf"))
-    cfg = dict(id=B["id"], title=heading, target=B["target"], limit=limit, items=items, viewer=viewer, kind=B["kind"], day=D["n"])
+    cfg = dict(id=B["id"], title=heading, target=B["target"], limit=limit, team=(T["limit"] if B["kind"] != "practice" else None), items=items, viewer=viewer, kind=B["kind"], day=D["n"])
     link_html = "".join(f'<a href="{E(u)}" target="_blank" rel="noopener">{E(l)}</a>' for l, u in links)
     if viewer["mode"] == "links":
         T = TESTS[B["test"]]
@@ -1200,7 +1238,7 @@ The <b>{E(T['event'])}</b> drawings are here:</p><ul class="plain src-list">{src
           <div class="hand kicker">Ready?</div>
           <p>The drawings stay hidden until the clock starts, like at a tournament.</p>
           <button class="pill pill-lav pill-big" data-act="start">Start modeling</button>
-          {f'<button class="pill pill-ghost pill-big tourn-btn" data-act="start-tourn">🏁 Tournament run · {limit} min</button><p class="tiny muted">A countdown you can\'t pause. Answers are scored when you turn in, not as you go.</p>' if limit and B['kind'] != 'practice' else ''}
+          {f'<button class="pill pill-ghost pill-big tourn-btn" data-act="start-tourn">🏁 Tournament run · {limit} min solo</button><p class="tiny muted">A countdown you can\'t pause: the {T['limit'] if B['kind'] != 'practice' else ''}-min team limit, scaled for one person. Answers are scored when you turn in, not as you go.</p>' if limit and B['kind'] != 'practice' else ''}
           <button class="linkbtn" data-act="peek">Peek without starting the clock</button>
         </div>
       </div>
@@ -1262,7 +1300,7 @@ def write_calendar(days):
   <div class="dr-date"><b>Day {D['n']}</b><span>of {n}</span></div>
   <div class="dr-main"><div class="dr-title">{E(day_title(D))}</div><div class="dr-sub">{tags}</div></div>
   <div class="dr-lvl"><span class="seg" style="--v:{min(10, D['level']):.1f}"></span><span>{D['level']:.1f}</span></div>
-  <div class="dr-tgt">{hm(D['target'] + REVIEW)}</div>
+  <div class="dr-tgt" data-tmin="{D['target']}" data-tplus="{REVIEW}">{hm(D['target'] + REVIEW)}</div>
   <div class="dr-status"><span class="status-pill" data-day-ids="{ids}"></span></div>
 </a>"""
     phases += "</div></section>"
@@ -1276,7 +1314,7 @@ def write_calendar(days):
         ranking += f"""<tr><td><b>{E(T['name'])}</b><div class="muted small">{E(T['event'])}</div></td>
 <td>{'Library test' if T.get('lib') else KIND_LABEL[T['kind']]}</td>
 <td><span class="seg" style="--v:{T['level']:.1f}"></span> <span class="small">{T['level']:.1f}{'*' if T.get('conf', 1) < 0.5 else ''}</span></td>
-<td><a href="{day_href(D)}">Day {D['n']}</a><div class="muted small">{B['target']} min</div></td>
+<td><a href="{day_href(D)}">Day {D['n']}</a><div class="muted small"><span data-tmin="{B['target']}">{B['target']} min</span></div></td>
 <td>{check}</td><td class="small">{E(T['why'])}</td></tr>"""
     tmin = min(D["target"] for D in days) + REVIEW; tmax = max(D["target"] for D in days) + REVIEW
     n_full = sum(1 for D in days if any(B["kind"] != "practice" for B in D["blocks"]))
@@ -1551,7 +1589,7 @@ def build():
     assert all(a <= b for a, b in zip(lv, lv[1:])), "levels must not decrease"
     pace = [D["mult"] for D in days]
     assert all(a >= b - 1e-9 for a, b in zip(pace, pace[1:])), "time allowance must not loosen from one day to the next"
-    assert all(105 <= D["target"] + REVIEW <= 180 for D in days)
+    assert all(105 <= D["target"] + REVIEW <= DAY_MAX_TOTAL + DAY_SLACK for D in days)
     assert len(days) == NDAYS
 
 if __name__ == "__main__":

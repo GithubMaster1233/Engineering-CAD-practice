@@ -35,8 +35,12 @@ How the calendar is made
   - 52 numbered days (NDAYS), Day 1 .. Day 52, with no calendar dates: the student starts whenever they like and
     the "current day" is the first one not finished (core.js E.curDay). Pages live in days/day-01 .. day-52.
     Block ids still look like 2026-12-19-b1 (ID_EPOCH in build.py) because saved progress is keyed on them.
-  - Each day is 85-160 min of timed modeling + 35 min review. In the last FINAL_DAYS (14) days a
-    full test's target never exceeds its 50-min tournament limit.
+  - Each day is 70-145 min of timed modeling (DAY_LO..DAY_HI) + 35 min review, at most DAY_MAX_TOTAL (3 h) give or
+    take DAY_SLACK minutes of rounding. If the practice parts can't all fit beside the full tests, the planner leaves the
+    easiest Weekday Weekend parts off the calendar. DAY_ADD hand-picks extra parts for a day (empty for now).
+  - Everything is planned SOLO. A full test's expert time is solo_expert(): 3 min reading + (10 + 1.5 x level) x
+    parts^0.6 modeling (averaged with the answer key's measured feature count where known) + 2 + 1 per part for the
+    assembly. SOLO = 1.7: the 50-min team limit is about 85 min for one person; a tournament run uses that solo clock.
   - Full tests (tournament + Practice Exam Library) are sorted by level. Days without one come first,
     alternating with test days; after that every day has a full test (30 tests: the last 12 days all
     have one). Practice parts (Weekday Weekend difficulty >= 3, Model Mania, the Onshape challenge) are
@@ -51,7 +55,9 @@ How the calendar is made
     and assembly COMs (read from each answer-key document's Mass properties). If Onshape changes a key
     document, recheck it there and update PEL_DATA.
   - Target = expert time x the DAY's multiplier, which shrinks from 3.0 (Day 1) to 1.3 (Day 52), so the clock
-    tightens every day; in the last FINAL_DAYS a full test is also capped at its 50-min limit. build() asserts that
+    tightens every day. On the site, targets then follow the user's own pace once 8 calendar blocks are finished
+    (core.js E.paceInfo: median of time/planned target over the last 10, closing 3/4 of the gap, kept in 0.75-1.6x;
+    the paceAdjust setting turns it off). Elements with data-tmin are re-labelled. build() asserts that
     day levels never go down and the multiplier never goes up.
   - Retests: only RETESTS (3 benchmark keyed tests: colthornet, ggso, carmel), placed RETEST_BUMP (1.5) levels above the
     original so they come 2-3 weeks later at a faster clock. They reuse the test's questions, so they never change ELO.

@@ -614,7 +614,7 @@
   }
   function tournCard() {
     var runs = tournRuns();
-    if (!runs.length) return '<section class="card"><h2>🏁 Tournament runs</h2><p class="muted small">None yet. On any full test, press <b>Tournament run</b>: one 50-minute sitting with no pausing, no answer checking and no hints, then a score sheet using the official Engineering CAD formulas. Do one every few days, more often in the last two weeks.</p></section>';
+    if (!runs.length) return '<section class="card"><h2>🏁 Tournament runs</h2><p class="muted small">None yet. On any full test, press <b>Tournament run</b>: one sitting on the event\'s clock scaled for one person (50 min for a team ≈ 85 min solo) with no pausing, no answer checking and no hints, then a score sheet using the official Engineering CAD formulas. Do one every few days, more often in the last two weeks.</p></section>';
     var pcts = runs.map(function (r) { return r.T.pct; }), avg = Math.round(pcts.reduce(function (a, b) { return a + b; }, 0) / pcts.length);
     var last5 = pcts.slice(-5), avg5 = Math.round(last5.reduce(function (a, b) { return a + b; }, 0) / last5.length);
     return '<section class="card"><h2>🏁 Tournament runs</h2><div class="stats mini"><div><b>' + runs.length + '</b><span>runs</span></div><div><b>' + avg + '%</b><span>average score</span></div>' +
@@ -801,6 +801,12 @@
   }
 
   /* =====================================================================  settings */
+  function paceNote() {
+    var p = X.paceInfo();
+    return '<p class="muted small">' + (p.n < p.need ? 'Targets follow your pace after ' + p.need + ' finished calendar blocks (' + p.n + ' so far).'
+      : 'Your last ' + p.n + ' blocks took ' + Math.round(p.med * 100) + '% of the planned targets, so targets ' + (p.on ? 'are' : 'would be') + ' ×' + p.calc.toFixed(2) + '.') +
+      ' Planned targets are a strong modeler\'s solo time × an allowance that tightens every day.</p>';
+  }
   function initSettings() {
     var S = X.settings(), el = $('#settings');
     function field(k, label, type, extra) {
@@ -816,9 +822,9 @@
       (acc ? '<p>' + avatar(acc) + ' <b>' + esc(acc.name) + '</b>' + (acc.team ? ' · ' + esc(acc.team) : '') + '</p>' : '<p>No account yet.</p>') +
       '<p class="small">Competition date: <b>' + (S.compDate ? new Date(S.compDate + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' }) : 'not set') + '</b> · Target ELO: <b>' + S.targetElo + '</b> (' + X.rank(S.targetElo) + ')</p>' +
       '<p><a class="pill pill-ghost sm" href="account.html">' + (acc ? 'Edit on the Account page' : 'Create your account') + '</a></p>' +
-      '<p class="muted small">Your calendar is 52 numbered days of about 2–2.5 hours each. Start any time; the next day opens when you finish the one before. Every setting on this page belongs to the account that is signed in.</p></section>' +
+      '<p class="muted small">Your calendar is 52 numbered days of about 2–3 hours each. Start any time; the next day opens when you finish the one before. Every setting on this page belongs to the account that is signed in.</p></section>' +
       '<section class="card"><h2>Practice defaults</h2>' + field('mode', 'Default mode', 'select', [['ranked', 'Ranked'], ['practice', 'Practice']]) +
-      field('timed', 'Timed by default', 'check') + field('count', 'Default number of questions', 'number', ' min="1" max="40"') +
+      field('timed', 'Timed by default', 'check') + field('paceAdjust', 'Adjust calendar targets to my pace', 'check') + paceNote() + field('count', 'Default number of questions', 'number', ' min="1" max="40"') +
       '<label class="set-row"><span>Default answer tolerance</span><select id="set-tol">' + [['0.0025', '±0.25% (tournament-tight)'], ['0.005', '±0.5%'], ['0.01', '±1%'], ['0.02', '±2% (learning)']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === tolNow ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' + '</section></div>' +
       '<section class="card"><h2>Claude tutor</h2><p class="small">The tutor calls the Anthropic API straight from this browser using <b>your own API key</b>, billed to your Anthropic account. Model: <b>Claude Opus 5.5</b>. Get a key at <a href="https://platform.claude.com" target="_blank" rel="noopener">platform.claude.com</a> → API keys. Paste it here yourself; it\'s saved only in this browser and left out of progress exports.</p>' +
       '<label class="set-row"><span>Anthropic API key</span><span class="keyrow"><input type="password" data-k="apiKey" value="' + esc(S.apiKey) + '" autocomplete="off" placeholder="sk-ant-…"><button class="pill pill-ghost sm" id="showkey">Show</button><button class="pill pill-ghost sm" id="clearkey">Remove</button></span></label>' +

@@ -297,7 +297,7 @@
   });
 
   /* ---------- settings ---------- */
-  var DEF = { compDate: '', targetElo: 1400, mode: 'ranked', timed: true, count: 5, apiKey: '', assist: 1, detail: 'normal', style: 'coach' };
+  var DEF = { compDate: '', targetElo: 1400, mode: 'ranked', timed: true, count: 5, apiKey: '', assist: 1, detail: 'normal', style: 'coach', paceAdjust: true };
   E.settings = function () { var s = E.get('ecad-set', {}); var o = {}; for (var k in DEF) o[k] = s[k] === undefined ? DEF[k] : s[k]; return o; };
   E.setSetting = function (k, v) { var s = E.get('ecad-set', {}); s[k] = v; E.set('ecad-set', s); };
 
@@ -565,6 +565,52 @@
     return id;
   };
   E.openRun = function (o) { var id = E.newRun(o); location.href = E.UP + 'run.html?id=' + id; };
+
+  /* ---------- your pace ---------- */
+  /* Calendar targets are planned as a strong modeler's SOLO time x a novice allowance that tightens day by day.
+     Once you have finished PACE_MIN calendar blocks (at least half the parts right, no revealed answers), they
+     also follow your own speed: the median of (your time / the planned target) over your last PACE_N blocks closes three quarters of the gap,
+     kept between 0.75x and 1.6x. Ratios use the planned target, so the adjustment never feeds on itself. */
+  var PACE_MIN = 8, PACE_N = 10;
+  E.paceInfo = function () {
+    /* One finished block saves one event per part, all at the same moment: add them back up into the block. A block
+       with a revealed answer or heavy tutor help (level 2+) doesn't show your own pace, so it is left out. */
+    var blk = {}, order = [];
+    E.events().forEach(function (e) {
+      if (e.src !== 'day' || !e.sess || !(e.tg > 0) || !(e.ms > 0)) return;
+      var k = e.sess + '@' + Math.round(e.t / 60000), b = blk[k];
+      if (!b) { b = blk[k] = { ms: 0, tg: 0, ok: 0, n: 0, bad: false }; order.push(k); }
+      b.ms += e.ms; b.tg += e.tg; b.n++; if (e.ok) b.ok++; if (e.rv || (e.a || 0) >= 2) b.bad = true;
+    });
+    var r = order.map(function (k) { return blk[k]; }).filter(function (b) { return !b.bad && b.ok * 2 >= b.n; })
+      .map(function (b) { return b.ms / b.tg; }).slice(-PACE_N);
+    var info = { f: 1, n: r.length, need: PACE_MIN, on: !!E.settings().paceAdjust };
+    if (r.length < PACE_MIN) return info;
+    var s = r.slice().sort(function (a, b) { return a - b; }), h = s.length >> 1;
+    info.med = s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
+    info.calc = Math.round(Math.min(1.6, Math.max(0.75, 1 + 0.75 * (info.med - 1))) * 100) / 100;
+    if (info.on) info.f = info.calc;
+    return info;
+  };
+  E.paced = function (min, f) {
+    f = f == null ? E.paceInfo().f : f; if (f === 1) return min;
+    var v = min * f; return Math.max(5, v < 30 ? Math.round(v) : Math.round(v / 5) * 5);
+  };
+  E.hm = function (m) { return m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') + ' min' : '') : m + ' min'; };
+  function paintPace() {
+    var p = E.paceInfo();
+    if (p.f !== 1) document.querySelectorAll('[data-tmin]').forEach(function (el) {
+      var plus = +(el.getAttribute('data-tplus') || 0);
+      el.textContent = E.hm(E.paced(+el.getAttribute('data-tmin'), p.f) + plus);
+      el.title = 'Adjusted to your pace (×' + p.f.toFixed(2) + ')';
+    });
+    document.querySelectorAll('[data-pace-chip]').forEach(function (el) {
+      if (p.f === 1) return;
+      el.hidden = false; el.textContent = 'your pace ×' + p.f.toFixed(2);
+      el.title = 'Targets on this page are scaled to your last ' + p.n + ' finished blocks. Turn this off in Settings.';
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paintPace); else paintPace();
 
   /* ---------- question picking ---------- */
   /* The current day is the first calendar day not finished yet. A question scheduled on a later day is "upcoming":

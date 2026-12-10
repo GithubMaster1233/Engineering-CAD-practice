@@ -208,6 +208,7 @@
 
   function initSession() {
     var S = window.SESSION; if (!S) return;
+    S.baseTarget = S.target; if (window.ECAD && window.ECAD.paced) S.target = window.ECAD.paced(S.target);
     var st = load(S.id) || fresh();
     var tolSel = $('#tol');
     try { var t = localStorage.getItem('ecad-tol'); if (t) tolSel.value = t; } catch (e) {}
@@ -366,7 +367,7 @@
       S.items.forEach(function (it, i) {
         if (!it.qid) return;
         var s = st.items[it.id] || {};
-        X.record({ q: it.qid, m: 'ranked', ok: !!s.ok, ms: ms * w[i] / sum, tg: S.target * 60000 * w[i] / sum, tries: (s.tries || 0) + (s.ok ? 1 : 0),
+        X.record({ q: it.qid, m: 'ranked', ok: !!s.ok, ms: ms * w[i] / sum, tg: S.baseTarget * 60000 * w[i] / sum, tries: (s.tries || 0) + (s.ok ? 1 : 0),
           a: s.tutor || 0, rv: !!s.revealed, sk: !s.ok, gave: !s.ok, src: 'day', sess: S.id,
           nr: st.peeked ? 'drawings seen before the clock ran (peek or reset)' : undefined });
       });
@@ -410,7 +411,7 @@
     }
     function startTourn() {
       if (!canTourn || st.status === 'running' || st.status === 'paused') return;
-      if (!confirm('Tournament run: a ' + S.limit + '-minute countdown that can\'t be paused, like the real event.\n\n' +
+      if (!confirm('Tournament run: a ' + S.limit + '-minute countdown that can\'t be paused: the real event\'s ' + (S.team || 50) + '-minute team limit, scaled for one person.\n\n' +
         '• Type your values as you go; nothing is checked until you turn in.\n• The answer key, Show answer and Ask Claude are off until then.\n' +
         '• When time runs out, whatever you have is turned in.\n• Scored with the official Engineering CAD formulas.\n\nStart now?')) return;
       start('tourn');
@@ -691,7 +692,7 @@
       var bar = $('#bar');
       bar.style.width = Math.min(100, frac * 100) + '%';
       bar.className = frac > 1 ? 'over' : frac > 0.8 ? 'warn' : '';
-      $('#pace').textContent = 'Target: ' + S.target + ' min' + (S.limit ? ' (tournament: ' + S.limit + ')' : '') +
+      $('#pace').textContent = 'Target: ' + S.target + ' min' + (S.baseTarget !== S.target ? ' (your pace; plan ' + S.baseTarget + ')' : '') + (S.limit ? ' · tournament ' + (S.team || 50) + ' min for two ≈ ' + S.limit + ' solo' : '') +
         (ms ? ' · ' + (frac <= 1 ? fmt(S.target * 60000 - ms) + ' left' : fmt(ms - S.target * 60000) + ' over') : '');
       var la = lastAttempt();
       if (st.status === 'done' && la && la.tourn) $('#pace').textContent = '🏁 Tournament run · ' + la.tourn.limit + '-min limit · ' + (la.tourn.auto ? 'time ran out' : fmt(la.tourn.limit * 60000 - la.ms) + ' to spare');

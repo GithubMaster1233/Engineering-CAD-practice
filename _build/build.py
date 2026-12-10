@@ -996,7 +996,7 @@ def shell(title, body, depth, extra_head="", page="", cur=None):
 <body data-page="{page}">
 <header class="topbar">
   <button class="icon-btn nav-btn" aria-label="Show or hide the menu" data-act="nav">&#9776;</button>
-  <a class="brand" href="{up}index.html"><span class="mk lav">ECAD</span> <span class="brand-sub">Road to State</span></a>
+  <a class="brand" href="{up}index.html"><span class="mk lav">ECAD</span></a>
   <div class="topbar-right">
     <a class="acct-pill" id="top-acct" href="{up}account.html" title="Your account"><span class="acct-av">+</span><span class="acct-name">Create account</span></a>
     <a class="pill pill-ghost elo-pill" id="top-elo" href="{up}analytics.html" title="Overall rating">ELO —</a>
@@ -1373,7 +1373,7 @@ def write_dashboard(days):
 </div>
 <p class="muted small center"><button class="linkbtn" data-act="export">Export progress</button> · <button class="linkbtn" data-act="import">Import progress</button> · Everything is saved in this browser only.</p>
 </main>"""
-    open(os.path.join(ROOT, "index.html"), "w", encoding="utf8").write(shell("Engineering CAD · Road to State", body, 0, page="home"))
+    open(os.path.join(ROOT, "index.html"), "w", encoding="utf8").write(shell("Engineering CAD", body, 0, page="home"))
 
 def simple_page(fname, title, page, kicker, h1, lede, inner):
     body = f"""<main class="page">

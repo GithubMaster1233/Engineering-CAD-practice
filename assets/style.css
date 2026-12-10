@@ -1,4 +1,4 @@
-/* Engineering CAD · Road to State. Dark-first, marker-highlight style. */
+/* Engineering CAD. Dark-first, marker-highlight style. */
 :root {
   --bg: #1b1b1d; --surface: #232326; --surface-2: #2c2c30; --ink: #ececec; --ink-strong: #ffffff;
   --muted: rgba(236, 236, 236, .62); --line: rgba(236, 236, 236, .12); --dash: rgba(236, 236, 236, .2);
@@ -66,7 +66,6 @@ hr { border: 0; border-top: 1px dashed var(--dash); }
   background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(8px); border-bottom: 1px dashed var(--dash); }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--ink-strong); font-weight: 800; font-size: 1.15rem; text-decoration: none !important; }
 .brand .mk { font-size: 1.05rem; font-weight: 800; }
-.brand-sub { font-weight: 500; color: var(--muted); font-size: .9rem; }
 .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
 .app { display: grid; grid-template-columns: var(--nav) minmax(0, 1fr); min-height: calc(100vh - var(--top)); }
 .content { min-width: 0; }

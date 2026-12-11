@@ -30,6 +30,7 @@ FINAL_DAYS = 16                     # the last 16 days all have a full test
 REVIEW = 35                         # minutes of review at the end of each day
 DAY_MAX_TOTAL = 180                 # no day (modeling + review) longer than 3 hours ...
 DAY_SLACK = 5                       # ... give or take a few minutes of rounding
+EARLY_FILL = 30                     # packing slots (about the first 24 days): each one without a practice part gets a short one
 WD_MIN = 4                          # Weekday Weekend parts start at site difficulty 4/10 (raised from 3 so the first weeks start harder)
 
 def od(did, wid, eid=None):
@@ -786,7 +787,33 @@ def plan():
         for d in range(N, 0, -1):
             i = prev[d][j]; cuts.append((i, j)); j = i
         chunks = [[dict(x, slot=d) for x in titems[d] + pitems[i:j]] for d, (i, j) in enumerate(reversed(cuts))]
-        lvl = lambda ch: sum(x["level"] * x["expert"] for x in ch) / sum(x["expert"] for x in ch)   # weighted by work, not by allowance
+        # A day's level is its full test's (weighted by work, not by allowance): a short practice part beside it doesn't
+        # move the test later. A day of practice parts only is the work-weighted level of its parts.
+        lvl = lambda ch: (lambda xs: sum(x["level"] * x["expert"] for x in xs) / sum(x["expert"] for x in xs))([x for x in ch if x["kind"] != "part"] or ch)
+        # The packer hands practice parts out in one run in level order, and the early full tests already fill their
+        # days, so the first weeks would be tests only. Each early day with no practice part gets a short one that fits
+        # beside its test: first a Weekday Weekend part that was left off the calendar for lack of room, otherwise the
+        # easiest one from a later day, as long as that day stays long enough.
+        phase2 = {pid for pid, P in PARTS.items() if P.get("after")}   # moving a Phase 1 earlier is fine; its Phase 2 must stay put
+        load = lambda k: tmin[k] + mday[k] * sum(x["expert"] for x in chunks[k] if x["kind"] == "part")
+        for k in range(min(EARLY_FILL, N)):
+            if any(x["kind"] == "part" for x in chunks[k]): continue
+            room = min(hi[k], CAP) - load(k)
+            used = {x["part"] for ch in chunks for x in ch if x["kind"] == "part"}
+            spare = sorted((P for P in PARTS.values() if P["src"] == "wd" and P["level"] >= WD_MIN and P["id"] not in used
+                            and P["id"] not in reserved and P["id"] not in added and mday[k] * P["expert"] <= room),
+                           key=lambda P: (P["level"], P["expert"]))
+            if spare:
+                P = spare[0]
+                chunks[k].append(dict(slot=k, kind="part", part=P["id"], level=P["level"], expert=P["expert"], mult=mday[k],
+                                      target=max(5, int(round(P["expert"] * mday[k])))))
+                continue
+            cands = [(x["level"], x["expert"], k2, x) for k2 in range(k + 1, N) for x in chunks[k2]
+                     if x["kind"] == "part" and x["part"] not in phase2 and mday[k] * x["expert"] <= room
+                     and load(k2) - mday[k2] * x["expert"] >= MINDAY + (0 if tmin[k2] else PRACTICE_PAD)]
+            if cands:
+                _, _, k2, x = min(cands, key=lambda c: c[:2])
+                chunks[k2].remove(x); chunks[k].append(dict(x, slot=k))
         # A Model Mania Phase 2 edits its Phase 1 part: if the level sort put it first, swap the two parts' places and sort again.
         for _ in range(10):
             chunks.sort(key=lvl)     # local swaps only: both streams are already in level order

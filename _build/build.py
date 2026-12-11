@@ -636,12 +636,12 @@ TEST_PARTS = {   # test id: [(part name as in the test, page in the test's PDF c
 }
 for _tid, _ps in TEST_PARTS.items():
     _T = EXCL_T[_tid]; _short = _T["name"].split(" (")[0]
-    _on = ONLINE.get(_tid, [("Science Olympiad Test Exchange", "https://scioly.org/tests", f"Search for {_T['event']}.")])
+    _on = ONLINE.get(_tid)   # None: the drawings aren't posted anywhere public (checked the Test Exchange 2026-12-10)
     for _i, (_n, _pg, _lv, _ex) in enumerate(_ps):
         _mat = next(x["mat"] for x in _T["parts"] if x["name"] == _n)
         PARTS[f"tp_{_tid}_{_i + 1}"] = dict(id=f"tp_{_tid}_{_i + 1}", src="tp", tid=_tid, name=_n, level=_lv, expert=_ex,
                                             url=f"pdf/tests/{_tid}.pdf#page={_pg}&view=FitH&pagemode=none", rel=True, video=None, frame=True,
-                                            how="self", label=f"{_short} · {_n}", srcname=_T["event"], mat=_mat, online=_on[0])
+                                            how="self", label=f"{_short} · {_n}", srcname=_T["event"], mat=_mat, online=_on[0] if _on else None)
 
 def purl(p, up):
     """A part's drawing link from a page `up` levels below the site root."""
@@ -649,7 +649,8 @@ def purl(p, up):
 
 def online_attrs(p):
     o = PARTS[p].get("online")
-    return f' data-online="{E(o[1])}" data-online-title="{E(o[0])}" data-online-note="{E(o[2])}"' if o else ""
+    if PARTS[p].get("src") != "tp": return ""
+    return f' data-online="{E(o[1])}" data-online-title="{E(o[0])}" data-online-note="{E(o[2])}"' if o else ' data-online="none"'
 
 PARTS[SPEED["id"]] = dict(id=SPEED["id"], src="os", name=SPEED["name"], level=SPEED["level"], expert=SPEED["expert"], url=SPEED["url"], video=SPEED["video"],
                           frame=False, how="video", label="Onshape speed challenge · " + SPEED["name"], srcname="Onshape challenge 2021")
@@ -1621,7 +1622,7 @@ def build_catalog(days):
         elif P["src"] == "tp":
             T = EXCL_T[P["tid"]]; sk = T["skills"]; cf = 0.5; view = dict(m="links")
             why = f"One part from {T['event']}, practiced on its own: {EXCLUDED[P['tid']]}"
-            links = [["Drawing (this part's page of the test PDF)", P["url"]], [P["online"][0], P["online"][1]]]
+            links = [["Drawing (this part's page of the test PDF)", P["url"]]] + ([[P["online"][0], P["online"][1]]] if P.get("online") else [])
         else:
             sk = SPEED["skills"]; why = SPEED["why"]; cf = SPEED["conf"]; view = dict(m="links")
             links = [["Onshape document", P["url"]], ["Solution video", P["video"]]]

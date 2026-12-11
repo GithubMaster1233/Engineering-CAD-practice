@@ -127,7 +127,11 @@
       seen[u].then(function (ok) {
         if (ok) return;
         var to = a.getAttribute('data-online'), what = a.getAttribute('data-online-title') || 'Science Olympiad Test Exchange';
-        if (!to) { to = 'https://scioly.org/tests'; what = 'Science Olympiad Test Exchange'; }
+        if (!to || to === 'none') {   // nothing public to point at: say so instead of linking a search page
+          a.removeAttribute('href'); a.removeAttribute('target');
+          a.title = 'These drawings aren\'t posted anywhere public, so this online copy can\'t show them.';
+          a.textContent = 'Drawings: not posted publicly'; return;
+        }
         a.setAttribute('href', to); a.setAttribute('rel', 'noopener');
         a.title = 'This online copy has no tournament packets: get the drawings from ' + what + '.';
         var b = a.querySelector('b'), sub = a.querySelector('.rc-txt span');

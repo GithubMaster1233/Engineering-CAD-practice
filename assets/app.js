@@ -558,8 +558,10 @@
           iframe.hidden = true; lpane.hidden = false;
           $('#lp-title').textContent = b.textContent;
           var note = b.getAttribute('data-online-note') || '';
-          $('#lp-btns').innerHTML = '<a class="pill pill-lav" href="' + ECAD.esc(on) + '" target="_blank" rel="noopener">' +
-            ECAD.esc(b.getAttribute('data-online-title') || 'Drawings') + ' ↗</a>' + (note ? '<p class="muted small">' + ECAD.esc(note) + '</p>' : '');
+          $('#lp-btns').innerHTML = on === 'none'
+            ? '<p class="muted">These drawings aren\'t posted anywhere public, so this online copy can\'t show them. Use the copy your team has.</p>'
+            : '<a class="pill pill-lav" href="' + ECAD.esc(on) + '" target="_blank" rel="noopener">' +
+              ECAD.esc(b.getAttribute('data-online-title') || 'Drawings') + ' ↗</a>' + (note ? '<p class="muted small">' + ECAD.esc(note) + '</p>' : '');
         }).catch(function () {});
       }
       st.tab = b.getAttribute('data-part'); persist();

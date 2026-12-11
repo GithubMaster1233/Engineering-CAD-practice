@@ -48,16 +48,21 @@ MM_SRC = [
   "A square flange with four lobes, a shelled 5 mm wall, an M8 tapped boss, a saw cut (Detail B) and R3 fillets. (Phase 2 asks for a simulation; skip it.)", ["Shell", "Tapped hole", "Saw-cut detail", "Fillets"]),
  (2022, "Elbow Block", _MMB + "Model-Mania%C2%AE-2022-FINAL.jpg", "https://www.youtube.com/watch?v=2nJeZwyj4b0", 6.8, .6, "Plain Carbon Steel",
   "A block with an R40 swept elbow, M6 counterbored holes in Section A–A and R2 fillets. The drawing asks for the mass in grams.", ["Sweep or revolve along R40", "Counterbore from a section", "Mass in grams"]),
- (2023, "In-Person Challenge 2023", "https://blog-assets.solidworks.com/uploads/2025/02/model-mania_-in-person-2023.pdf", "https://www.youtube.com/live/1-0WZAooSt8?t=16862", 6.6, .35, "per drawing",
-  "Phase 1 and 2 are in one PDF that downloads instead of opening, so I couldn't look at it. The level is an estimate from the recent years.", ["Read every view first"]),
- (2024, "Model Mania 2024", "https://blog-assets.solidworks.com/uploads/2025/02/model-mania-2024.pdf", "https://www.youtube.com/watch?v=g-Ug-AsdfAI&t=2600s", 6.8, .35, "per drawing",
-  "The PDF downloads instead of opening, so I couldn't look at it. The level is an estimate from the recent years.", ["Read every view first"]),
- (2025, "Model Mania 2025", "https://blog-assets.solidworks.com/uploads/2025/12/mm25-p1-1.pdf", "https://youtu.be/kMMrqlKi_zk", 7.0, .35, "per drawing",
-  "The newest one. The PDF downloads instead of opening, so I couldn't look at it. The level is an estimate.", ["Read every view first"]),
+ (2023, "Hex-Pocket Bracket", "https://blog-assets.solidworks.com/uploads/2025/02/model-mania_-in-person-2023.pdf", "https://www.youtube.com/live/1-0WZAooSt8?t=16862", 6.2, .55, "Plain Carbon Steel",
+  "A bracket with counterbored holes for M6 cap screws, a hex cutout shown in View B, Section A–A and R2 fillets on the red edges. The PDF's second page is that year's Phase 2 (a 45° counterbored slot): try it afterwards.", ["Counterbores from a note", "Hex cutout from a detail view", "Section view"]),
+ (2024, "Drafted Rib Bracket", "https://blog-assets.solidworks.com/uploads/2025/02/model-mania-2024.pdf", "https://www.youtube.com/watch?v=g-Ug-AsdfAI&t=2600s", 6.4, .55, "Plain Carbon Steel",
+  "An 80 × 60 base with 4× R8 slotted ends, a rib read from Section B–B and Detail A (2:1), R2 fillets. The PDF's second page is Phase 2 (5° draft and a rib shown normal to its face).", ["Section and detail views", "Rib", "Slotted ends"]),
+ (2025, "Hanger Plate", "https://blog-assets.solidworks.com/uploads/2025/12/mm25-p1-1.pdf", "https://youtu.be/kMMrqlKi_zk", 6.0, .55, "Plain Carbon Steel",
+  "A 150 mm plate with an R30 end, a Ø35 hole and pockets read from Sections A–A and B–B, R2 fillets. Drawn at 1:2, so trust the numbers, not the picture.", ["Two section views", "Pockets", "Reading a 1:2 drawing"]),
 ]
+# Model Mania names SOLIDWORKS materials, which aren't in Onshape's library: make a custom material with SOLIDWORKS'
+# density (Onshape's "Carbon Steel" is 7850 kg/m³, which moves the mass by up to 1%).
+SW_DENS = {"AISI 1020": 7900, "Plain Carbon Steel": 7800, "Aluminum 6061-T6": 2700}
+def sw_mat(m):
+    return f"{m} (a SOLIDWORKS material: in Onshape make a custom material, {SW_DENS[m]} kg/m³)" if m in SW_DENS else m
 MM = {}
 for y, title, url, vid, lvl, conf, mat, why, skills in MM_SRC:
-    MM[f"mm{y}"] = dict(id=f"mm{y}", year=y, name=title, url=url, video=vid, level=lvl, conf=conf, mat=mat, why=why, skills=skills,
+    MM[f"mm{y}"] = dict(id=f"mm{y}", year=y, name=title, url=url, video=vid, level=lvl, conf=conf, mat=sw_mat(mat), why=why + " Drawn for SOLIDWORKS, but nothing in it needs SOLIDWORKS: model it in Onshape.", skills=skills,
                         embed=url.endswith(".jpg"), expert=round(4 + 3 * lvl))
 
 # Phase 2 drawings: each changes that year's Phase 1 part (new dimensions or features). Practice for editing a finished
@@ -94,7 +99,8 @@ EXTRA = [
  dict(id="cswp2", name="CSWP practice exam, Segment 1", level=7.8, conf=.3, expert=35,
       url="https://sites.ualberta.ca/~dnobes/CSWA/CSWP_Material/CSWP_SampleExam_2.pdf", srcname="CSWP practice exam",
       label="CSWP practice · Segment 1", linktext="Exam PDF (downloads)",
-      why="A practice Certified SOLIDWORKS Professional Segment 1: build a part from a drawing with variables, then change it in stages and report the mass after each change. Answer key included in the PDF. Hard: one weak reference breaks every later stage.",
+      why="A practice Certified SOLIDWORKS Professional Segment 1 (pages 18–26): build a part from a drawing with variables, then change it in stages and report the mass after each change. Answer key included in the PDF. Hard: one weak reference breaks every later stage.",
+      onshape="It says SOLIDWORKS, but it works in Onshape: make A–E Onshape variables (#A …), use the Hole feature with the counterbore sizes it lists (Ø15 through, Ø30 × 10 deep) and a custom material of 7700 kg/m³.",
       skills=["Variables and equations", "Design changes in stages", "Robust references"]),
 ]
 

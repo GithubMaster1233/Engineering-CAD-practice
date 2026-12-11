@@ -667,7 +667,7 @@ for k, m in MM.items():
                     how="video", label=f"Model Mania {m['year']} · {m['name']}", srcname="SOLIDWORKS Model Mania", mat=m["mat"], after=m.get("after"))
 for X in EXTRA:
     PARTS[X["id"]] = dict(id=X["id"], src="ext", name=X["name"], level=X["level"], expert=X["expert"], url=X["url"], video=None, frame=False,
-                          how="self", label=X["label"], srcname=X["srcname"], mat="per drawing")
+                          how="self", label=X["label"], srcname=X["srcname"], mat="per drawing", onshape=X.get("onshape"))
 # Tests that can't run as full tests here (no starting Onshape document with the provided parts, or a part with no
 # drawing) still have fully drawn parts: each becomes a single practice part that opens its page of the test's PDF.
 TEST_PARTS = {   # test id: [(part name as in the test, page in the test's PDF counted from 1, level, expert minutes)]
@@ -1062,7 +1062,8 @@ def items_for_test(tid):
 def part_sub(P):
     if P["src"] == "wd":
         return f"site difficulty {P['diff']}/10"
-    return f"{P['srcname']} · level {P['level']:.1f}" + (f" · {P['mat']}" if P.get("mat") and P["mat"] != "per drawing" else "")
+    return (f"{P['srcname']} · level {P['level']:.1f}" + (f" · {P['mat']}" if P.get("mat") and P["mat"] != "per drawing" else "")
+            + (f" · {P['onshape']}" if P.get("onshape") else ""))
 
 def items_for_practice(B):
     return [dict(id=p, qid="p:" + p, label=PARTS[p]["label"], sub=f"Target {B['ptargets'][p]} min · " + part_sub(PARTS[p]),

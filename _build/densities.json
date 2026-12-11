@@ -39,12 +39,20 @@
   "Yellow Brass": 8470,
   "Platinum": 21400,
   "Aluminum 1060": 2700,
-  "Aluminum - 1060": 2700
+  "Aluminum - 1060": 2700,
+  "HDPE (High-Density Polyethylene)": 941,
+  "3D Printed PLA": 1240,
+  "PLA": 1250
  },
  "parts": {
   "gull:Wishbone": 183087.665,
   "gull:Shock Mount": 6426.401,
   "gull:Knuckle": 127417.841,
-  "plymouth:Back Face": 132625.916
+  "plymouth:Back Face": 132625.916,
+  "jordan:Coat Rack": 122569043.756,
+  "jordan:Robot Base": 102102.022,
+  "jordan:Motor": 909225.55,
+  "jordan:Torch": 38036.806,
+  "jordan:Filament": 608202.377
  }
 }

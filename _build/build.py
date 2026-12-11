@@ -349,6 +349,35 @@ TESTS = {
           "Leave the base where it is. The assembly origin is the bottom center of the base."],
    skills=["Revolve stacked cones with rounds", "Star polygon + chamfer", "Spheres from revolved arcs", "Mating to provided parts"],
    tips=["The key lists the COM as three 'Center of Mass X' lines. They're really X, Y and Z."]),
+ "jordan": dict(
+   name="Robot Showcase", event="Jordan Invitational · Feb 2026", units="see drawings", limit=50, level=4.8, expert=40, kind="test", conf=0.4,
+   viewer=dict(mode="links"),
+   why="Five parts a 'kid drew' (coat rack, robot base, motor, torch, filament spool) placed among a provided table, belt and cubes. Reviewers called some drawings good and some bad, so reading them is half the test.",
+   parts=[dict(name="Coat Rack", mat="Stainless Steel", key=(948684.3987, "g")), dict(name="Robot Base", mat="3D Printed PLA", key=(126.6065, "g")),
+          dict(name="Motor", mat="Aluminum", key=(2454.909, "g")), dict(name="Torch", mat="Oak, Red", key=(29.2883, "g")),
+          dict(name="Filament", mat="PLA", key=(760.253, "g"))],
+   asm=dict(key=None, note="Self-check: place your five parts with the provided table, belt and cubes as Assembly.pdf shows."),
+   links=[("Submission document (drawings are its PDF tabs)", od("30206b3113945ae3f9ee1d6e", "f2826fe981019007d0f444a5", "c26075fac5ed17518f9eed86"), "start"),
+          ("Answer key document", od("adf7b94c8ce59dbd2deaf9dc", "fdf638bdc4a68e7177977dfa"), "key")],
+   setup=["Open the submission document and <b>Make a copy</b>. Read <b>Intro.pdf</b> first: the story says what each drawing is.",
+          "Model Coat Rack, Robot Base, Motor, Torch and Filament in their part studios and set each material, then build the Assembly tab."],
+   skills=["Reading uneven, hand-made drawings", "A filament spool: revolve plus a wound sweep", "Placing parts among provided ones"],
+   tips=["When a drawing is unclear, model what the other views agree on and move on: don't burn five minutes on one dimension.",
+         "Keys come from the writers' answer-key document; check each part by volume."]),
+ "usc": dict(
+   name="Power Drill", event="USC Invitational 2026", units="millimeters", limit=50, level=6.5, expert=60, kind="test", conf=0.5,
+   viewer=dict(mode="pdf", pages=[("usc", i) for i in range(11)]),
+   why="Six organic parts: a shelled, filleted main body, a lofted torque collar with a circular pattern, and a drill bit made by sweeping along a helix. The packet's recommended times add up to 95 minutes for a pair.",
+   parts=[dict(name="Main Body", mat="HDPE (High-Density Polyethylene)", key=(113.583, "g")), dict(name="Torque Control", mat="Aluminum - 6061", key=(38.81, "g")),
+          dict(name="Chuck Clamp", mat="HDPE (High-Density Polyethylene)", key=(20.304, "g")), dict(name="Drill Bit", mat="Hardened Carbon Steel", key=(24.291, "g")),
+          dict(name="Battery Pack", mat="HDPE (High-Density Polyethylene)", key=(106.659, "g")), dict(name="Power Button", mat="HDPE (High-Density Polyethylene)", key=(11.353, "g"))],
+   asm=dict(key=None, note="Self-check against the assembly sheets (last three pages). The tournament provided a Placeholder Chuck that isn't in your files: leave it out."),
+   links=[],
+   setup=["Create a new Onshape document (millimeters). Page 1 gives a time budget per part: keep to it.",
+          "Model the six parts, set each material, then assemble them as the last three pages show."],
+   skills=["Fillet order on a shelled body", "Helix + sweep for a drill bit's flutes", "Loft from a hexagon to a circle", "Circular patterns of cut-outs"],
+   tips=["The drawings carry modeling hints (which fillet first, where to put a plane): read every note before you start a part.",
+         "Keys are the official answer key's masses, checked here by volume."]),
  "nv26": dict(
    name="Travel Mug", event="Northview Invitational · Dec 5, 2026", units="millimeters", limit=50, level=4.0, expert=30, kind="test", conf=0.3,
    viewer=dict(mode="pdf", pages=[("nv26", k) for k in range(7)]),
@@ -427,6 +456,14 @@ TESTS = {
    setup=["Sign in to Onshape and open the test document. If you see 'no access', use the backup parts below instead (same level)."],
    fallback=["030", "038"],
    skills=["Whatever the test asks. Read everything first."], tips=["If the document opens, note the part names on this page so you can redo it later."]),
+ "highlander": dict(
+   name="Roller Conveyor Stand (parts drill)", event="UCR Highlander Invitational · Jan 24, 2026 (PTC26-INV5)", units="inches", limit=50, level=4.4, expert=25, kind="drill",
+   viewer=dict(mode="pdf", pages=[("highlander", i) for i in range(8)]),
+   why="Three steel and aluminum parts: a leg with a patterned hole column, a welded adjustable middle, and a bent flange with slots.",
+   parts=[dict(name="Attachment Leg", mat="Aluminum - 6061"), dict(name="Adjustable Middle", mat="Aluminum - 6061"), dict(name="Conveyor Flange", mat="Stainless Steel")],
+   asm=None, noasm="The fixed base, flanged nuts, washers and bolts were provided only in the tournament's Onshape classroom.",
+   links=[], setup=["Create a new Onshape document (inches)."],
+   skills=["Linear hole patterns", "Section views of a welded frame", "Bent plate with slots"], tips=["Check the pattern count and spacing twice: it's where points go."]),
  "boyce": dict(
    name="Toggle Clamp (parts drill)", event="Boyceville Satellite Invitational · Dec 6, 2025 (PTC26-INV3)", units="inches", limit=53, level=5.6, expert=30, kind="drill",
    viewer=dict(mode="pdf", pages=[("boyce_asm", i) for i in range(4)] + [("boyce_" + n, 0) for n in ["top_arm", "bottom_arm", "linkage", "plunger", "rubber_cap", "short_pin"]]),
@@ -561,6 +598,7 @@ EXCLUDED = {
     "pel_caution": "Too easy: library test with two simple parts.",
     "pel_signpost": "Too easy: library test with two simple parts.",
     "pel_testtube": "Too easy: library test with three simple parts.",
+    "highlander": "The fixed base, nuts, washers and bolts were provided only in the tournament's Onshape classroom.",
 }
 EXCL_T = {_k: TESTS[_k] for _k in EXCLUDED if _k in TESTS}
 for _k in EXCLUDED: TESTS.pop(_k, None)
@@ -597,6 +635,8 @@ _TX, _ACCT = "https://scioly.org/tests/", "Free scioly.org account needed to dow
 ONLINE = {
     "boyce": [("Drawings folder (Google Drive, public)", "https://drive.google.com/drive/folders/1LycWKk09Kst_mnl6AUg8tb725d67WA8A", "One PDF per part, plus the assembly drawing.")],
     "purdue26": [("Science Olympiad Test Exchange", _TX + "7cxmATRCtsw", _ACCT)],
+    "usc": [("Science Olympiad Test Exchange", _TX + "WuGOyzAJL88", _ACCT + " The .docx is the answer key: leave it closed.")],
+    "highlander": [("Science Olympiad Test Exchange", _TX + "0mCYqDt0ebw", _ACCT)],
     "nv26": [("Blank test document (Onshape, public)", "https://cad.onshape.com/documents/0b4ca13d322fdde4afcdc5ce/v/30291d907a36ed6af79c5abf/e/8d9fe30e50b160773357b4f7",
               "The drawings aren't posted anywhere public yet: use the copy your team got from the tournament.")],
     "hh26": [("Official practice-test folder (soinc.org)", "https://drive.google.com/drive/folders/1DCvS_Oe2Dfotwx17n-HaEdW22Wvzx_ov", "ECAD_Drawings_HH26 is the packet.")],
@@ -632,6 +672,7 @@ for X in EXTRA:
 TEST_PARTS = {   # test id: [(part name as in the test, page in the test's PDF counted from 1, level, expert minutes)]
     # Wichita (= library Glue Clamp), Boyceville (= library Toggle Clamp) and Purdue (= purdue26) already run as full tests.
     "phone":   [("Phone Stand Base", 1, 2.2, 5), ("Phone Stand Body", 2, 2.6, 6)],
+    "highlander": [("Attachment Leg", 3, 4.2, 8), ("Adjustable Middle", 4, 4.6, 10), ("Conveyor Flange", 5, 4.2, 7)],
     "bevel":   [("Housing", 1, 5.2, 10), ("Internal Adapter", 2, 4.8, 8), ("Mounting Block", 3, 4.8, 8)],
 }
 for _tid, _ps in TEST_PARTS.items():

@@ -671,9 +671,8 @@ for X in EXTRA:
 # drawing) still have fully drawn parts: each becomes a single practice part that opens its page of the test's PDF.
 TEST_PARTS = {   # test id: [(part name as in the test, page in the test's PDF counted from 1, level, expert minutes)]
     # Wichita (= library Glue Clamp), Boyceville (= library Toggle Clamp) and Purdue (= purdue26) already run as full tests.
-    "phone":   [("Phone Stand Base", 1, 2.2, 5), ("Phone Stand Body", 2, 2.6, 6)],
+    # Phone Stand and Bevel Gearbox were dropped: their drawings aren't posted anywhere you can open.
     "highlander": [("Attachment Leg", 3, 4.2, 8), ("Adjustable Middle", 4, 4.6, 10), ("Conveyor Flange", 5, 4.2, 7)],
-    "bevel":   [("Housing", 1, 5.2, 10), ("Internal Adapter", 2, 4.8, 8), ("Mounting Block", 3, 4.8, 8)],
 }
 for _tid, _ps in TEST_PARTS.items():
     _T = EXCL_T[_tid]; _short = _T["name"].split(" (")[0]

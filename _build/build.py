@@ -251,15 +251,15 @@ TESTS = {
    tips=["Link is 300 Series stainless, Shaft is 400 Series: different densities.",
          "The pin weighs 0.15 g, so a tiny diameter error is a big percentage."]),
  "purdue26": dict(
-   name="Fan Blades and Lever", event="Purdue Invitational 2026", units="see drawings", limit=50, level=3.8, expert=25, kind="test", conf=0.4,
-   viewer=dict(mode="links"),
-   why="Three parts (aluminum fan blades, an aluminum pin and a brass lever) from a big invitational. The key here is the median of three competitors' independent models, not the official answer key.",
+   name="Nail Clipper", event="Purdue Invitational 2026", units="inches", limit=50, level=3.8, expert=25, kind="test", conf=0.5,
+   viewer=dict(mode="pdf", pages=[("purdue", i) for i in range(6)]),
+   why="Three parts (bent aluminum blades, an aluminum pin and a brass lever) from a big invitational. The keys are the median of three competitors' models, and they match the official answer key (0.375, 0.025 and 0.515 lb).",
    parts=[dict(name="Blades", mat="Aluminum - 1100", key=(169.637, "g")), dict(name="Pin", mat="Aluminum - 6061", key=(11.4879, "g")),
           dict(name="Lever", mat="Brass", key=(233.649, "g"), tol=0.03)],
    asm=dict(key=None, note="No assembly key: the three reference models don't share one placement. Compare your assembly with the exam's assembly drawing."),
    links=[("Exam PDF on the Science Olympiad Test Exchange (free scioly.org account)", "https://scioly.org/tests/7cxmATRCtsw", "drawings"),
           ("Reference model (a competitor's solution)", od("a34977f9a3d59a6aa836193e", "b9afa6d50da1408c5480184b"), "key")],
-   setup=["Download the exam PDF from the Test Exchange (Drawings card above). Model in a new document of your own.",
+   setup=["The exam PDF shows on the session page. Model in a new document of your own (inches).",
           "Name the parts Blades, Pin and Lever, set each material from the drawing, then assemble them."],
    skills=["Fan blades: one blade, then a circular pattern", "Three materials (two aluminums, brass)", "Reading a full tournament exam packet"],
    tips=["Keys are the median of three independent student models: Blades and Pin agreed within 1%, the Lever within 4%, so the Lever check is looser (±3%).",
@@ -548,10 +548,10 @@ WD = {w[0]: dict(id=w[0], name=w[1], diff=w[2], url=f"https://weekdayweekend.net
 # so the assembly can't be completed exactly. Kept here so they can come back if the missing parts turn up.
 EXCLUDED = {
     "phone": "The vertical rod in the assembly has no drawing.",
-    "wichita": "The clamp beam, adjustable screw and steel pin were 'Provided' only in the tournament's Onshape classroom.",
+    "wichita": "Same clamp as the library's Glue Clamp test, which runs as a full test with its provided parts.",
     "bevel": "The baseplate, bearings, bevel gears and screws were provided only in the tournament's Onshape classroom.",
-    "boyce": "The base, handle, stopper pin, long linkage pin and screw were provided only in the tournament's Onshape classroom.",
-    "purdue": "The assembly includes a 'given' split ring that has no drawing and isn't in any public document.",
+    "boyce": "Same clamp as the library's Horizontal Toggle Clamp test, which runs as a full test with its provided parts.",
+    "purdue": "Same test as Nail Clipper (purdue26), which runs with keys.",
     "whaleso": "The test document is private, so the parts can't be seen at all.",
     "cu": "The drawings aren't published anywhere public (not on the Test Exchange or soinc.org), so the online site can't show them.",
     # Too easy (level under 2.5 after re-rating): two to four blocky parts with a handful of features. Not worth a day.
@@ -596,6 +596,7 @@ for _k in EXCLUDED: TESTS.pop(_k, None)   # library tests are added above, so dr
 _TX, _ACCT = "https://scioly.org/tests/", "Free scioly.org account needed to download."
 ONLINE = {
     "boyce": [("Drawings folder (Google Drive, public)", "https://drive.google.com/drive/folders/1LycWKk09Kst_mnl6AUg8tb725d67WA8A", "One PDF per part, plus the assembly drawing.")],
+    "purdue26": [("Science Olympiad Test Exchange", _TX + "7cxmATRCtsw", _ACCT)],
     "nv26": [("Blank test document (Onshape, public)", "https://cad.onshape.com/documents/0b4ca13d322fdde4afcdc5ce/v/30291d907a36ed6af79c5abf/e/8d9fe30e50b160773357b4f7",
               "The drawings aren't posted anywhere public yet: use the copy your team got from the tournament.")],
     "hh26": [("Official practice-test folder (soinc.org)", "https://drive.google.com/drive/folders/1DCvS_Oe2Dfotwx17n-HaEdW22Wvzx_ov", "ECAD_Drawings_HH26 is the packet.")],
@@ -629,11 +630,8 @@ for X in EXTRA:
 # Tests that can't run as full tests here (no starting Onshape document with the provided parts, or a part with no
 # drawing) still have fully drawn parts: each becomes a single practice part that opens its page of the test's PDF.
 TEST_PARTS = {   # test id: [(part name as in the test, page in the test's PDF counted from 1, level, expert minutes)]
+    # Wichita (= library Glue Clamp), Boyceville (= library Toggle Clamp) and Purdue (= purdue26) already run as full tests.
     "phone":   [("Phone Stand Base", 1, 2.2, 5), ("Phone Stand Body", 2, 2.6, 6)],
-    "wichita": [("Fixed Jaw", 1, 3.4, 7), ("Fixed Jaw Tip", 2, 3.2, 6), ("Moving Jaw", 3, 3.3, 7), ("Screw Knob", 4, 3.6, 6)],
-    "purdue":  [("Blades", 3, 4.8, 9), ("Pin", 4, 3.4, 4), ("Lever", 5, 4.4, 6)],
-    "boyce":   [("Top Handle Arm", 5, 4.6, 7), ("Bottom Handle Arm", 6, 4.6, 7), ("Linkage Piece", 7, 4.0, 5),
-                ("Plunger", 8, 4.0, 5), ("Rubber Cap", 9, 3.8, 5), ("Short Linkage Pin", 10, 2.8, 3)],
     "bevel":   [("Housing", 1, 5.2, 10), ("Internal Adapter", 2, 4.8, 8), ("Mounting Block", 3, 4.8, 8)],
 }
 for _tid, _ps in TEST_PARTS.items():
@@ -716,7 +714,8 @@ def plan():
     # beside the full tests, the easiest Weekday Weekend part is left off the calendar.
     CAP = DAY_MAX_TOTAL - REVIEW
     tot = lambda ch: sum(x["target"] for x in ch)
-    hi = [DAY_HI] * N
+    hi = [DAY_HI] * N; lo = [DAY_LO] * N
+    MINDAY = 105 - REVIEW   # shortest day the build accepts, in modeling minutes
     where = list(range(N))
     for _attempt in range(80):
         mday = [mult(where[d] / (N - 1)) for d in range(N)]
@@ -736,7 +735,7 @@ def plan():
                 for i in range(j, -1, -1):
                     s = tmin[d - 1] + mday[d - 1] * (preE[j] - preE[i])
                     if s > max(hi[d - 1], tmin[d - 1]): break   # a long test day takes no extra parts
-                    if s >= DAY_LO + (PRACTICE_PAD if not tmin[d - 1] else 0) and best[d - 1][i] + (s - DAY_MID) ** 2 < best[d][j]:
+                    if s >= lo[d - 1] + (PRACTICE_PAD if not tmin[d - 1] else 0) and best[d - 1][i] + (s - DAY_MID) ** 2 < best[d][j]:
                         best[d][j] = best[d - 1][i] + (s - DAY_MID) ** 2; prev[d][j] = i
         if best[N][n] == INF:   # too much practice for the room left beside the full tests: drop the easiest Weekday Weekend part
             wd = [P for P in parts if P["src"] == "wd"]
@@ -778,10 +777,13 @@ def plan():
             sl = [x["slot"] for x in ch if x.get("slot") is not None]
             if sl: new[max(set(sl), key=sl.count)] = k
         over = [(k, tot(ch) - CAP) for k, ch in enumerate(chunks) if tot(ch) > CAP + DAY_SLACK]
-        if not over: break
+        under = [(k, MINDAY - tot(ch)) for k, ch in enumerate(chunks) if tot(ch) < MINDAY]
+        if not over and not under: break
         if new != where: where = new; continue
         for k, extra in over:   # the order is stable and a day is still long: give its slot less practice
             for v in {x["slot"] for x in chunks[k] if x["kind"] == "part" and x.get("slot") is not None}: hi[v] -= extra
+        for k, short in under:  # ...or still short once retimed at its (faster) day: give its slot more
+            for v in {x["slot"] for x in chunks[k] if x["kind"] == "part" and x.get("slot") is not None}: lo[v] += short
     # A hand-picked part takes the place of its day's own easy practice parts when the day would pass 3 hours.
     linked = {pid for pid, P in PARTS.items() if P.get("after")} | {P["after"] for P in PARTS.values() if P.get("after")}
     for dn in DAY_ADD:
@@ -882,6 +884,20 @@ for _t, (_lv, _g) in RERATE.items():
     _T["why"] += (f" Re-rated to {_lv:.1f} (from {_T['level']:.1f}): its parts' geometry alone rates {_g:.1f}"
                   + (f", and library tests sit {LIB_DISCOUNT} below an invitational of the same size." if _T.get("lib") else "."))
     _T["level"] = _lv
+
+# Re-rated again 2026-12-10. The levels above leaned on feature counts, and a library test's key keeps every part
+# (provided ones too) in one SOURCE studio, so library tests with helper geometry came out far too hard (the 3D Printer
+# Extruder sat at 5.6 with geometry like Colt and Hornet's 3.3). The geometry level is measured the same way for every
+# test and counts only the parts you model, so it now leads, shifted for the kind of test: tournament drawings are
+# denser and harder to read (+1.0), library drawings are clean with one idea per part (-0.5).
+INV_OFF, LIB_OFF = 1.0, -0.5
+for _t, (_lv, _g) in RERATE.items():
+    if _t not in TESTS: continue
+    _T = TESTS[_t]; _old = _T["level"]
+    _new = 0.75 * (_g + LIB_OFF) + 0.25 * _old if _T.get("lib") else 0.5 * (_g + INV_OFF) + 0.5 * _old
+    _T["level"] = round(_new, 1)
+    _T["why"] += (f" Level now {_T['level']:.1f}: geometry {_g:.1f}, " + ("minus 0.5 for a clean library drawing set" if _T.get("lib")
+                  else "plus 1.0 for tournament drawings") + ", blended with the earlier rating.")
 
 # ---------------------------------------------------------------- solo expert times (2026-12-09)
 # Every test is modeled by ONE person here. A test's expert time is what a strong modeler needs alone: 3 min to read

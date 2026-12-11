@@ -550,6 +550,18 @@
         }
       }
       if (framed && iframe.getAttribute('src') !== url) iframe.setAttribute('src', url);
+      // A part from a tournament packet: a hosted copy has no packets, so offer the public source instead.
+      var on = b.getAttribute('data-online');
+      if (framed && on && lpane && /^https?:$/.test(location.protocol) && /pdf\/tests\//.test(url)) {
+        fetch(url.split('#')[0], { method: 'HEAD' }).then(function (r) {
+          if (r.status !== 404 || !b.classList.contains('on')) return;
+          iframe.hidden = true; lpane.hidden = false;
+          $('#lp-title').textContent = b.textContent;
+          var note = b.getAttribute('data-online-note') || '';
+          $('#lp-btns').innerHTML = '<a class="pill pill-lav" href="' + ECAD.esc(on) + '" target="_blank" rel="noopener">' +
+            ECAD.esc(b.getAttribute('data-online-title') || 'Drawings') + ' ↗</a>' + (note ? '<p class="muted small">' + ECAD.esc(note) + '</p>' : '');
+        }).catch(function () {});
+      }
       st.tab = b.getAttribute('data-part'); persist();
     }
     function nextTab(id) {

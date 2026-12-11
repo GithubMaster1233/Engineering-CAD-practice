@@ -349,6 +349,25 @@ TESTS = {
           "Leave the base where it is. The assembly origin is the bottom center of the base."],
    skills=["Revolve stacked cones with rounds", "Star polygon + chamfer", "Spheres from revolved arcs", "Mating to provided parts"],
    tips=["The key lists the COM as three 'Center of Mass X' lines. They're really X, Y and Z."]),
+ "nv26": dict(
+   name="Travel Mug", event="Northview Invitational · Dec 5, 2026", units="millimeters", limit=50, level=4.0, expert=30, kind="test", conf=0.3,
+   viewer=dict(mode="pdf", pages=[("nv26", k) for k in range(7)]),
+   why=("Four parts around a provided, fixed mug: a lid with a stepped snap rim and slots, a sliding closure with two snap hooks, "
+        "a hollow U-shaped handle and a grooved silicone seal. A current-season invitational whose small dimensions live in section "
+        "and detail views (up to 4:1). No answer key is public, so you check each part against its drawing yourself."),
+   parts=[dict(name="Handle", mat="Polypropylene"), dict(name="Lid", mat="Polypropylene"),
+          dict(name="Lid Slider", mat="Polypropylene"), dict(name="Rubber Seal", mat="Silicone Rubber")],
+   asm=dict(key=None, note="No key: mate the four parts to the fixed mug in the Travel Mug assembly and compare it with the section view (sheet 2)."),
+   links=[("Blank test document (a tournament copy at its \u2018Start\u2019 version)",
+           "https://cad.onshape.com/documents/0b4ca13d322fdde4afcdc5ce/v/30291d907a36ed6af79c5abf/e/8d9fe30e50b160773357b4f7", "start")],
+   setup=["The drawings (the scanned packet, 7 pages) show on the session page. They aren't posted publicly yet, so the online copy of this site asks you to open your own PDF.",
+          "Open the blank test document. It opens at its <b>Start</b> version: four empty part studios and the fixed mug. <b>Make a copy</b> while you're on that version, not the later team submission.",
+          "Model Handle, Lid, Lid Slider and Rubber Seal in their part studios, then mate them to the mug in the Travel Mug assembly."],
+   skills=["Reading section and detail views at 2:1 to 4:1", "A hollow U-shaped handle: a rounded-rectangle tube swept along a U path",
+           "Snap hooks and a seal groove from small profile sketches", "Mating to a fixed provided part"],
+   tips=["Do the seal and the slider first (small, quick parts), then the lid, then the handle.",
+         "Rubber Seal is silicone rubber; the other three are polypropylene.",
+         "The tiny sizes (0.35, 0.50, 0.65 mm) are only in the detail views: read them there, don't eyeball."]),
  "carmel": dict(
    name="Bathroom Sink", event="Carmel HS Tryouts 2026–27", units="inches", limit=50, level=3.9, expert=30, kind="test",
    viewer=dict(mode="links"),
@@ -410,12 +429,13 @@ TESTS = {
    skills=["Whatever the test asks. Read everything first."], tips=["If the document opens, note the part names on this page so you can redo it later."]),
  "boyce": dict(
    name="Toggle Clamp (parts drill)", event="Boyceville Satellite Invitational · Dec 6, 2025 (PTC26-INV3)", units="inches", limit=53, level=5.6, expert=30, kind="drill",
-   viewer=dict(mode="embed", src="https://drive.google.com/embeddedfolderview?id=1LycWKk09Kst_mnl6AUg8tb725d67WA8A#list"),
+   viewer=dict(mode="pdf", pages=[("boyce_asm", i) for i in range(4)] + [("boyce_" + n, 0) for n in ["top_arm", "bottom_arm", "linkage", "plunger", "rubber_cap", "short_pin"]]),
    why="Six linkage parts: handle arms, plunger, rubber cap, pins. The provided base, handle and pins were only in the tournament's Onshape classroom, so this is a parts drill.",
-   parts=[dict(name=n, mat="per drawing") for n in ["Top Handle Arm", "Bottom Handle Arm", "Linkage Piece", "Plunger", "Rubber Cap", "Short Linkage Pin"]],
+   parts=[dict(name=n, mat=m) for n, m in [("Top Handle Arm", "Carbon Steel"), ("Bottom Handle Arm", "Carbon Steel"), ("Linkage Piece", "Carbon Steel"),
+                                          ("Plunger", "Stainless Steel"), ("Rubber Cap", "Nitrile"), ("Short Linkage Pin", "Carbon Steel")]],
    asm=None, noasm="Base, Handle, Stopper Pin, Long Linkage Pin and the screw are 'Provided' in the assembly drawing but aren't available to you.",
-   links=[("Drawings folder (Google Drive)", "https://drive.google.com/drive/folders/1LycWKk09Kst_mnl6AUg8tb725d67WA8A", "drawings")],
-   setup=["Create a new Onshape document (inches). Click a drawing in the folder to open it in a new tab."],
+   links=[],
+   setup=["Create a new Onshape document (inches). The assembly drawing comes first, then one sheet per part."],
    skills=["Linkage arms with clevis ends", "Revolved plunger and rubber cap", "Small pins with chamfers"],
    tips=["Open 'Push Pull Horizontal Toggle Clamp Drawing' first to see how the parts fit."]),
  "atx": dict(
@@ -542,6 +562,7 @@ EXCLUDED = {
     "pel_signpost": "Too easy: library test with two simple parts.",
     "pel_testtube": "Too easy: library test with three simple parts.",
 }
+EXCL_T = {_k: TESTS[_k] for _k in EXCLUDED if _k in TESTS}
 for _k in EXCLUDED: TESTS.pop(_k, None)
 
 # ---------------------------------------------------------------- official Practice Exam Library -> full tests (links mode)
@@ -574,6 +595,9 @@ for _k in EXCLUDED: TESTS.pop(_k, None)   # library tests are added above, so dr
 # (label, url, note). Checked 2026-12-09 without signing in, except where the note says an account is needed.
 _TX, _ACCT = "https://scioly.org/tests/", "Free scioly.org account needed to download."
 ONLINE = {
+    "boyce": [("Drawings folder (Google Drive, public)", "https://drive.google.com/drive/folders/1LycWKk09Kst_mnl6AUg8tb725d67WA8A", "One PDF per part, plus the assembly drawing.")],
+    "nv26": [("Blank test document (Onshape, public)", "https://cad.onshape.com/documents/0b4ca13d322fdde4afcdc5ce/v/30291d907a36ed6af79c5abf/e/8d9fe30e50b160773357b4f7",
+              "The drawings aren't posted anywhere public yet: use the copy your team got from the tournament.")],
     "hh26": [("Official practice-test folder (soinc.org)", "https://drive.google.com/drive/folders/1DCvS_Oe2Dfotwx17n-HaEdW22Wvzx_ov", "ECAD_Drawings_HH26 is the packet.")],
     "nv": [("Official practice-test folder (soinc.org)", "https://drive.google.com/drive/folders/1igXUivZxOnfg_iX_nN0N2-HxKxk6Ev8t", "The test, three part drawings and the assembly drawing. Skip the KEY file until you finish.")],
     "lasso": [("Drawing tabs in the answer-key document", od("e85938311a59fe9511e9f3cd", "83db23298d67d1347b805bd4", "d472a9d372888f07ce2407c9"),
@@ -602,6 +626,33 @@ for k, m in MM.items():
 for X in EXTRA:
     PARTS[X["id"]] = dict(id=X["id"], src="ext", name=X["name"], level=X["level"], expert=X["expert"], url=X["url"], video=None, frame=False,
                           how="self", label=X["label"], srcname=X["srcname"], mat="per drawing")
+# Tests that can't run as full tests here (no starting Onshape document with the provided parts, or a part with no
+# drawing) still have fully drawn parts: each becomes a single practice part that opens its page of the test's PDF.
+TEST_PARTS = {   # test id: [(part name as in the test, page in the test's PDF counted from 1, level, expert minutes)]
+    "phone":   [("Phone Stand Base", 1, 2.2, 5), ("Phone Stand Body", 2, 2.6, 6)],
+    "wichita": [("Fixed Jaw", 1, 3.4, 7), ("Fixed Jaw Tip", 2, 3.2, 6), ("Moving Jaw", 3, 3.3, 7), ("Screw Knob", 4, 3.6, 6)],
+    "purdue":  [("Blades", 3, 4.8, 9), ("Pin", 4, 3.4, 4), ("Lever", 5, 4.4, 6)],
+    "boyce":   [("Top Handle Arm", 5, 4.6, 7), ("Bottom Handle Arm", 6, 4.6, 7), ("Linkage Piece", 7, 4.0, 5),
+                ("Plunger", 8, 4.0, 5), ("Rubber Cap", 9, 3.8, 5), ("Short Linkage Pin", 10, 2.8, 3)],
+    "bevel":   [("Housing", 1, 5.2, 10), ("Internal Adapter", 2, 4.8, 8), ("Mounting Block", 3, 4.8, 8)],
+}
+for _tid, _ps in TEST_PARTS.items():
+    _T = EXCL_T[_tid]; _short = _T["name"].split(" (")[0]
+    _on = ONLINE.get(_tid, [("Science Olympiad Test Exchange", "https://scioly.org/tests", f"Search for {_T['event']}.")])
+    for _i, (_n, _pg, _lv, _ex) in enumerate(_ps):
+        _mat = next(x["mat"] for x in _T["parts"] if x["name"] == _n)
+        PARTS[f"tp_{_tid}_{_i + 1}"] = dict(id=f"tp_{_tid}_{_i + 1}", src="tp", tid=_tid, name=_n, level=_lv, expert=_ex,
+                                            url=f"pdf/tests/{_tid}.pdf#page={_pg}&view=FitH&pagemode=none", rel=True, video=None, frame=True,
+                                            how="self", label=f"{_short} · {_n}", srcname=_T["event"], mat=_mat, online=_on[0])
+
+def purl(p, up):
+    """A part's drawing link from a page `up` levels below the site root."""
+    return (up + PARTS[p]["url"]) if PARTS[p].get("rel") else PARTS[p]["url"]
+
+def online_attrs(p):
+    o = PARTS[p].get("online")
+    return f' data-online="{E(o[1])}" data-online-title="{E(o[0])}" data-online-note="{E(o[2])}"' if o else ""
+
 PARTS[SPEED["id"]] = dict(id=SPEED["id"], src="os", name=SPEED["name"], level=SPEED["level"], expert=SPEED["expert"], url=SPEED["url"], video=SPEED["video"],
                           frame=False, how="video", label="Onshape speed challenge · " + SPEED["name"], srcname="Onshape challenge 2021")
 
@@ -622,7 +673,7 @@ def plan():
     DAY_LO..DAY_HI modeling minutes. Finally the days are put in order of difficulty."""
     reserved = {p for t in TESTS.values() for p in t.get("fallback", [])}
     added = {pid for pids in DAY_ADD.values() for pid in pids}
-    pool = [P for k, P in PARTS.items() if k not in reserved and k not in added and P["level"] >= WD_MIN]
+    pool = [P for k, P in PARTS.items() if k not in reserved and k not in added and (P["level"] >= WD_MIN or P["src"] == "tp")]
     by_d = {}
     for P in sorted((P for P in pool if P["src"] == "wd"), key=lambda P: (P["diff"], P["expert"])):
         by_d.setdefault(P["diff"], []).append(P)
@@ -658,12 +709,18 @@ def plan():
             T = TESTS[tid]; m = mult(d / (N - 1)); tg = r5(T["expert"] * m)
             titems[d].append(dict(kind="retest" if rt else T["kind"], test=tid, level=T["level"] + (RETEST_BUMP if rt else 0), expert=T["expert"],
                                   mult=min(m, tg / T["expert"]), target=tg)); tmin[d] += tg
-    # The day packer fills days to DAY_HI modeling minutes. If even that can't hold every practice part beside the full
-    # tests, the easiest Weekday Weekend part is left off the calendar and the packer tries again.
+    # The day packer fills days to DAY_HI modeling minutes. Sorting the days by difficulty afterwards moves some of them,
+    # and every item is then timed at the pace of the day it lands on. So the packer times each slot at the pace of the
+    # day that slot landed on last time and packs again, until the days stop moving (where[] = slot -> final day).
+    # If a day still ends up over 3 hours, that slot's limit drops by the overflow. If the practice parts can't all fit
+    # beside the full tests, the easiest Weekday Weekend part is left off the calendar.
     CAP = DAY_MAX_TOTAL - REVIEW
     tot = lambda ch: sum(x["target"] for x in ch)
     hi = [DAY_HI] * N
-    for _attempt in range(60):
+    where = list(range(N))
+    for _attempt in range(80):
+        mday = [mult(where[d] / (N - 1)) for d in range(N)]
+        tmin = [sum(r5(x["expert"] * mday[d]) for x in titems[d]) for d in range(N)]
         pitems = []
         for j, P in enumerate(parts):
             m = mult((j + 0.5) / len(parts))
@@ -677,7 +734,7 @@ def plan():
         for d in range(1, N + 1):
             for j in range(n + 1):
                 for i in range(j, -1, -1):
-                    s = tmin[d - 1] + pre[j] - pre[i]
+                    s = tmin[d - 1] + mday[d - 1] * (preE[j] - preE[i])
                     if s > max(hi[d - 1], tmin[d - 1]): break   # a long test day takes no extra parts
                     if s >= DAY_LO + (PRACTICE_PAD if not tmin[d - 1] else 0) and best[d - 1][i] + (s - DAY_MID) ** 2 < best[d][j]:
                         best[d][j] = best[d - 1][i] + (s - DAY_MID) ** 2; prev[d][j] = i
@@ -716,7 +773,15 @@ def plan():
                 else:
                     tg = r5(x["expert"] * m)
                     x["target"] = tg; x["mult"] = min(m, tg / x["expert"])
-        break
+        new = list(where)
+        for k, ch in enumerate(chunks):
+            sl = [x["slot"] for x in ch if x.get("slot") is not None]
+            if sl: new[max(set(sl), key=sl.count)] = k
+        over = [(k, tot(ch) - CAP) for k, ch in enumerate(chunks) if tot(ch) > CAP + DAY_SLACK]
+        if not over: break
+        if new != where: where = new; continue
+        for k, extra in over:   # the order is stable and a day is still long: give its slot less practice
+            for v in {x["slot"] for x in chunks[k] if x["kind"] == "part" and x.get("slot") is not None}: hi[v] -= extra
     # A hand-picked part takes the place of its day's own easy practice parts when the day would pass 3 hours.
     linked = {pid for pid, P in PARTS.items() if P.get("after")} | {P["after"] for P in PARTS.values() if P.get("after")}
     for dn in DAY_ADD:
@@ -1085,7 +1150,7 @@ def block_html(D, B, up):
     pill = f'<span class="status-pill" data-status="{B["id"]}"></span>'
     if B["kind"] == "practice":
         rows = "".join(f'<li class="part-row"><div><b>{E(PARTS[p]["label"])}</b><div class="muted small">{E(part_sub(PARTS[p]))} · target <span data-tmin="{B["ptargets"][p]}">{B["ptargets"][p]} min</span></div></div>'
-                       f'<div class="part-btns"><a class="pill pill-lav sm" href="{E(PARTS[p]["url"])}" target="_blank" rel="noopener">📐 Drawing ↗</a>'
+                       f'<div class="part-btns"><a class="pill pill-lav sm" href="{E(purl(p, up))}"{online_attrs(p)} target="_blank" rel="noopener">📐 Drawing ↗</a>'
                        + (f'<a class="pill pill-ghost sm" href="{E(PARTS[p]["video"])}" target="_blank" rel="noopener" data-key-block="{B["id"]}">🔑 Solution video ↗</a>' if PARTS[p].get("video") else "")
                        + '</div></li>' for p in B["parts"])
         srcs = {PARTS[p]["src"] for p in B["parts"]}
@@ -1166,12 +1231,12 @@ def write_day(D, prev_d, next_d):
 def write_session(D, B):
     up = "../../"
     if B["kind"] == "practice":
-        viewer = dict(mode="wdwe", parts=[dict(id=p, name=PARTS[p]["name"], url=PARTS[p]["url"], frame=PARTS[p]["frame"], video=PARTS[p].get("video"))
+        viewer = dict(mode="wdwe", parts=[dict(id=p, name=PARTS[p]["name"], url=purl(p, up), frame=PARTS[p]["frame"], video=PARTS[p].get("video"), online=PARTS[p].get("online"))
                                           for p in B["parts"]])
         items = items_for_practice(B)
         srcs = sorted({PARTS[p]["srcname"] for p in B["parts"]})
         heading, sub, units, limit = "Practice: " + ", ".join(PARTS[p]["name"] for p in B["parts"]), " + ".join(srcs), "per drawing", None
-        links = [(PARTS[p]["label"], PARTS[p]["url"]) for p in B["parts"]] + [(f"Solution video · {PARTS[p]['name']}", PARTS[p]["video"]) for p in B["parts"] if PARTS[p].get("video")]
+        links = [(PARTS[p]["label"], purl(p, up)) for p in B["parts"]] + [(f"Solution video · {PARTS[p]['name']}", PARTS[p]["video"]) for p in B["parts"] if PARTS[p].get("video")]
     else:
         T = TESTS[B["test"]]
         V = T["viewer"]
@@ -1196,7 +1261,7 @@ def write_session(D, B):
 <h2>This test lives in Onshape</h2><p class="muted">The drawings are tabs inside the Onshape document. Open it in a new browser tab (copy it first, see the day's setup checklist) and keep this page open for the clock and the answer checker.</p>
 <div class="lp-btns">{big}</div></div></div>"""
     elif viewer["mode"] == "wdwe":
-        tabs = "".join(f'<button class="ptab" data-part="{p["id"]}" data-url="{E(p["url"])}" data-frame="{1 if p["frame"] else 0}" data-video="{E(p.get("video") or "")}">{E(PARTS[p["id"]]["label"].split(" · ")[0].replace("Model Mania ", "MM "))} · {E(p["name"])}</button>'
+        tabs = "".join(f'<button class="ptab" data-part="{p["id"]}" data-url="{E(p["url"])}" data-frame="{1 if p["frame"] else 0}" data-video="{E(p.get("video") or "")}"{online_attrs(p["id"])}>{E(PARTS[p["id"]]["label"].split(" · ")[0].replace("Model Mania ", "MM "))} · {E(p["name"])}</button>'
                        for p in viewer["parts"])
         frame = (f'<div class="ptabs" id="ptabs">{tabs}</div><iframe id="pdf" class="with-tabs" title="Practice part"></iframe>'
                  '<div class="linkpanel with-tabs" id="linkpane" hidden><div class="lp-box"><div class="hand kicker">Drawing</div><h2 id="lp-title"></h2>'
@@ -1537,6 +1602,10 @@ def build_catalog(days):
         elif P["src"] == "ext":
             X = next(x for x in EXTRA if x["id"] == k); sk = X["skills"]; why = X["why"]; cf = X["conf"]; view = dict(m="links")
             links = [[X["linktext"], P["url"]]]
+        elif P["src"] == "tp":
+            T = EXCL_T[P["tid"]]; sk = T["skills"]; cf = 0.5; view = dict(m="links")
+            why = f"One part from {T['event']}, practiced on its own: {EXCLUDED[P['tid']]}"
+            links = [["Drawing (this part's page of the test PDF)", P["url"]], [P["online"][0], P["online"][1]]]
         else:
             sk = SPEED["skills"]; why = SPEED["why"]; cf = SPEED["conf"]; view = dict(m="links")
             links = [["Onshape document", P["url"]], ["Solution video", P["video"]]]
@@ -1560,6 +1629,12 @@ def build():
                 make_pdf(os.path.join(ROOT, "pdf", "tests", tid + ".pdf"), T["viewer"]["pages"])
             else:
                 missing.append(tid)      # the session page explains where to get it
+    for tid in TEST_PARTS:
+        need = sorted({n for n, _ in EXCL_T[tid]["viewer"]["pages"]})
+        if all(os.path.exists(os.path.join(SRC, n + ".pdf")) for n in need):
+            make_pdf(os.path.join(ROOT, "pdf", "tests", tid + ".pdf"), EXCL_T[tid]["viewer"]["pages"])
+        else:
+            missing.append(tid)
     os.makedirs(os.path.join(ROOT, "pdf", "extra"), exist_ok=True)
     if os.path.exists(os.path.join(SRC, "x_supervisor_guide.pdf")):
         shutil.copy(os.path.join(SRC, "x_supervisor_guide.pdf"), os.path.join(ROOT, "pdf", "extra", "event-supervisor-guide.pdf"))

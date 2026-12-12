@@ -564,6 +564,8 @@ ul.part-list { list-style: none; padding: 0; }
 /* ---------- tournament run ---------- */
 .tiny { font-size: .75rem; }
 .veil-box .tourn-btn { margin-top: 10px; }
+.veil-box .partner-btn { margin-top: 14px; }
+.partner-btn[aria-pressed="true"] { background: var(--lav); color: #1a1a1a; border-style: solid; }
 .veil-box p.tiny { margin: 6px 0 0; }
 body.is-tourn .timer { border-color: var(--amb); box-shadow: 0 0 0 1px var(--amb) inset; }
 body.is-tourn .timer .clock { color: var(--warn); }

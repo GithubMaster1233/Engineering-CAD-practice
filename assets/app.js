@@ -210,6 +210,13 @@
     var S = window.SESSION; if (!S) return;
     S.baseTarget = S.target; if (window.ECAD && window.ECAD.paced) S.target = window.ECAD.paced(S.target);
     var st = load(S.id) || fresh();
+    /* With a partner (tests only): halves this block's times (target and tournament countdown), nothing else. Fixed while an attempt is open. */
+    var SOLO = { target: S.target, baseTarget: S.baseTarget, limit: S.limit };
+    function setTimes() {
+      var k = st.partner ? 0.5 : 1;
+      S.target = SOLO.target * k; S.baseTarget = SOLO.baseTarget * k; if (SOLO.limit) S.limit = SOLO.limit * k;
+    }
+    setTimes();
     var tolSel = $('#tol');
     try { var t = localStorage.getItem('ecad-tol'); if (t) tolSel.value = t; } catch (e) {}
     tolSel.addEventListener('change', function () { try { localStorage.setItem('ecad-tol', tolSel.value); } catch (e) {} });
@@ -346,7 +353,7 @@
       S.items.forEach(function (it) {
         var s = st.items[it.id] || {}; splits[it.id] = s.at; if (s.revealed || (s.tutor || 0) >= 2) assisted = true; if (!s.ok) incomplete = true;
       });
-      st.attempts.push({ end: new Date().toISOString(), ms: st.acc, assisted: assisted, incomplete: incomplete, splits: splits, log: attemptLog() });
+      st.attempts.push({ end: new Date().toISOString(), ms: st.acc, assisted: assisted, incomplete: incomplete, splits: splits, target: S.target, log: attemptLog() });
       persist();
       recordEvents(st.acc);
       paint();
@@ -381,6 +388,24 @@
        Items with no published key are scored from the answer model's
        value, which you type in after turning in. */
     var canTourn = !!S.limit && S.kind !== 'practice';
+    if (canTourn) [$('.veil-box [data-act="peek"]'), $('#btn-tourn')].forEach(function (at, i) {
+      if (!at) return;
+      var b = document.createElement('button');
+      b.className = 'pill pill-ghost partner-btn'; b.setAttribute('data-act', 'partner');
+      at.parentNode.insertBefore(b, i ? null : at);
+    });
+    function paintPartner(s) {
+      $$('[data-act="partner"]').forEach(function (b) {
+        b.hidden = s === 'running' || s === 'paused'; b.setAttribute('aria-pressed', st.partner ? 'true' : 'false');
+        b.textContent = st.partner ? '👥 With a partner: on · half time' : '👥 With a partner';
+      });
+      var tb = $('.veil-box .tourn-btn'), why = $('.veil-box p.tiny');
+      if (tb) tb.textContent = '🏁 Tournament run · ' + S.limit + ' min ' + (st.partner ? 'with a partner' : 'solo');
+      if (why) why.textContent = 'A countdown you can\'t pause: ' + limitWhy() + '. Answers are scored when you turn in, not as you go.';
+    }
+    function limitWhy() {
+      return st.partner ? 'half of the ' + SOLO.limit + '-minute solo time, for two people' : 'the real event\'s ' + (S.team || 50) + '-minute team limit, scaled for one person';
+    }
     function inTourn() { return st.mode === 'tourn' && st.status === 'running'; }
     function lastAttempt() { return st.attempts[st.attempts.length - 1]; }
     function isCom(it) { return it.kind === 'com' || it.record === 'com'; }
@@ -411,7 +436,7 @@
     }
     function startTourn() {
       if (!canTourn || st.status === 'running' || st.status === 'paused') return;
-      if (!confirm('Tournament run: a ' + S.limit + '-minute countdown that can\'t be paused: the real event\'s ' + (S.team || 50) + '-minute team limit, scaled for one person.\n\n' +
+      if (!confirm('Tournament run: a ' + S.limit + '-minute countdown that can\'t be paused: ' + limitWhy() + '.\n\n' +
         '• Type your values as you go; nothing is checked until you turn in.\n• The answer key, Show answer and Ask Claude are off until then.\n' +
         '• When time runs out, whatever you have is turned in.\n• Scored with the official Engineering CAD formulas.\n\nStart now?')) return;
       start('tourn');
@@ -528,6 +553,7 @@
       var a = b.getAttribute('data-act');
       if (a === 'start') start();
       else if (a === 'start-tourn') startTourn();
+      else if (a === 'partner') { if (st.status === 'idle' || st.status === 'done') { st.partner = !st.partner; setTimes(); persist(); paint(); } }
       else if (a === 'pause') pause();
       else if (a === 'reset') reset();
       else if (a === 'submit') submitAsIs();
@@ -635,6 +661,7 @@
       $('#btn-submit').hidden = !(s === 'running' || s === 'paused');
       $('#btn-submit').textContent = tr && s === 'running' ? 'Turn in' : 'Finish as is';
       var bt = $('#btn-tourn'); if (bt) bt.hidden = !(canTourn && (s === 'idle' || s === 'done'));
+      paintPartner(s);
       document.body.classList.toggle('is-tourn', tr && s === 'running');
       S.items.forEach(function (it) { var si = st.items[it.id], el = $('.item[data-id="' + it.id + '"]', wrap); if (el) el.classList.toggle('claimed', tr && s === 'running' && !!si && !!si.saved);
         var bt2 = el && $('[data-do="check"],[data-do="manual"]', el); if (bt2) { if (!bt2.getAttribute('data-label')) bt2.setAttribute('data-label', bt2.textContent); bt2.textContent = tr && s === 'running' ? 'Save' : bt2.getAttribute('data-label'); } });
@@ -664,10 +691,10 @@
           (st.peeked && st.attempts.length === 1 ? ' <span class="muted">Not rated: the drawings were seen before the clock ran.</span>' :
            st.eloDelta != null && st.attempts.length === 1 ? ' <span class="elo-d ' + (st.eloDelta >= 0 ? 'up' : 'down') + '">ELO ' + (st.eloDelta >= 0 ? '+' : '') + Math.round(st.eloDelta) + '</span>' : '');
       } else if (s === 'done') {
-        var last = st.attempts[st.attempts.length - 1], diff = last.ms - S.target * 60000;
+        var last = st.attempts[st.attempts.length - 1], goal = last.target || S.target, diff = last.ms - goal * 60000;
         msg.innerHTML = last.incomplete ? '<b>Ended at ' + fmt(last.ms) + ' with answers missing.</b> Unfinished answers count as missed and are in your Review Lab.' : '<b>Finished in ' + fmt(last.ms) + '.</b> ' + (diff <= 0
-          ? fmt(-diff) + ' under the ' + S.target + '-min target. 🎯'
-          : fmt(diff) + ' over the ' + S.target + '-min target.') + (last.assisted ? ' <span class="tag tag-self">assisted</span>' : '') +
+          ? fmt(-diff) + ' under the ' + goal + '-min target. 🎯'
+          : fmt(diff) + ' over the ' + goal + '-min target.') + (last.assisted ? ' <span class="tag tag-self">assisted</span>' : '') +
           (st.peeked && st.attempts.length === 1 ? ' <span class="muted">Not rated: the drawings were seen before the clock ran.</span>' :
            st.eloDelta != null && st.attempts.length === 1 ? ' <span class="elo-d ' + (st.eloDelta >= 0 ? 'up' : 'down') + '">ELO ' + (st.eloDelta >= 0 ? '+' : '') + Math.round(st.eloDelta) + '</span>'
             : st.attempts.length > 1 ? ' <span class="muted">Repeat attempt: practice only, no ELO change.</span>' : '');
@@ -706,7 +733,7 @@
       var bar = $('#bar');
       bar.style.width = Math.min(100, frac * 100) + '%';
       bar.className = frac > 1 ? 'over' : frac > 0.8 ? 'warn' : '';
-      $('#pace').textContent = 'Target: ' + S.target + ' min' + (S.baseTarget !== S.target ? ' (your pace; plan ' + S.baseTarget + ')' : '') + (S.limit ? ' · tournament ' + (S.team || 50) + ' min for two ≈ ' + S.limit + ' solo' : '') +
+      $('#pace').textContent = 'Target: ' + S.target + ' min' + (S.baseTarget !== S.target ? ' (your pace; plan ' + S.baseTarget + ')' : '') + (st.partner ? ' · half time, with a partner' : S.limit ? ' · tournament ' + (S.team || 50) + ' min for two ≈ ' + S.limit + ' solo' : '') +
         (ms ? ' · ' + (frac <= 1 ? fmt(S.target * 60000 - ms) + ' left' : fmt(ms - S.target * 60000) + ' over') : '');
       var la = lastAttempt();
       if (st.status === 'done' && la && la.tourn) $('#pace').textContent = '🏁 Tournament run · ' + la.tourn.limit + '-min limit · ' + (la.tourn.auto ? 'time ran out' : fmt(la.tourn.limit * 60000 - la.ms) + ' to spare');

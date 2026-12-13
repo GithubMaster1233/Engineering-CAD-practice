@@ -683,7 +683,7 @@
     if (!qids.length) return;
     loadGuides().then(function (G) {
       if (box.getAttribute('data-for') !== sig) return;
-      box.innerHTML = '<h2>⚡ Fastest way to build ' + (qids.length > 1 ? 'each part' : 'it') + '</h2>' +
+      box.innerHTML = '<h2>Fastest way to build ' + (qids.length > 1 ? 'each part' : 'it') + '</h2>' +
         '<p class="muted small">Compare this with how you built it. If your way took more features, try this order next time.</p>' +
         qids.map(function (id) {
           var q = E.q(id), g = G[id], m = E.method((q.mt || [])[0]);

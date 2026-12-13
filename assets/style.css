@@ -264,6 +264,8 @@ ol.attempts li { margin: .25em 0; font-family: var(--mono); }
 .ptab.on { background: var(--lav); color: #1a1a1a; border: 1px solid #1a1a1a; }
 .ptab.done::before { content: '✓ '; color: var(--good); }
 .ptab.on.done::before { color: #1a1a1a; }
+.lp-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.lp-btns + p.small { margin-top: 20px; }
 .linkpanel { height: 100%; display: grid; place-items: center; padding: 24px; }
 .lp-box { max-width: 540px; text-align: center; }
 .lp-box .kicker { font-size: 1.3rem; }

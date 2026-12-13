@@ -8,11 +8,11 @@ in minutes). The schedule is generated: tests and Weekday Weekend parts (difficu
 sorted by level and split into consecutive days of 2-3 hours, and target times tighten from
 3x expert time at the start to 1.3x at the end.
 """
-import base64, datetime as dt, html, json, math, os, re, shutil
+import base64, datetime as dt, html, json, math, os, re, shutil, time
 import fitz  # PyMuPDF
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from content import MM, EXTRA, SPEED, PEL, PEL_DATA, PEL_GUIDE, PDIFF, ACADEMY, LESSON_TESTS, RESOURCES
+from content import DRAWINGS, MM, EXTRA, SPEED, PEL, PEL_DATA, PEL_GUIDE, PDIFF, ACADEMY, LESSON_TESTS, RESOURCES
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "_build", "src")
@@ -682,6 +682,20 @@ for _k, _T in TESTS.items():
         assert _k in ONLINE, f"{_k}: drawn in a PDF packet but has no public source in ONLINE"
         _T["online"] = ONLINE[_k]
 
+# Tests that live in Onshape get a drawing packet too: _build/src/pk_<test id>.pdf (assembly, then each part), kept out of
+# the repository like the rest. Pages fall back to the Onshape links when the file isn't there.
+def drawing_links(tid):
+    if tid not in DRAWINGS: return []
+    kind, d, w, els = DRAWINGS[tid]
+    return [(n, f"https://cad.onshape.com/api/v6/blobelements/d/{d}/w/{w}/e/{e}" if kind == "file" else od(d, w, e)) for n, e in els]
+
+for _k, _T in TESTS.items():
+    if _T["viewer"]["mode"] == "links":
+        _T["pack"] = True
+        _r = {r: (l, u) for l, u, r in reversed(_T["links"])}
+        _l, _u = next(_r[r] for r in ("drawings", "test", "start", "key") if r in _r)
+        _T["online"] = [("the Onshape document", _u, _l + ".")]
+
 # ---------------------------------------------------------------- single practice parts: Weekday Weekend, Model Mania, Onshape challenge
 PARTS = {}
 for k, w in WD.items():
@@ -1206,6 +1220,9 @@ def links_html(T, up):
     if T["viewer"]["mode"] == "pdf":
         rows += f'<li><a href="{up}pdf/tests/{T["id"]}.pdf" target="_blank" data-online="{E(T["online"][0][1])}" data-online-title="{E(T["online"][0][0])}">Drawings packet (PDF)</a></li>'
         rows += "".join(f'<li class="online-src"><a href="{E(u)}" target="_blank" rel="noopener">Drawings: {E(l)}</a> <span class="muted small">{E(n)}</span></li>' for l, u, n in T["online"])
+    elif T.get("pack"):
+        o = T["online"][0]
+        rows = f'<li><a href="{up}pdf/tests/{T["id"]}.pdf" target="_blank" data-online="{E(o[1])}" data-online-title="{E(o[0])}">Drawings packet (PDF)</a></li>' + rows
     return f'<ul class="links">{rows}</ul>' if rows else '<p class="muted">Everything you need is in the drawings packet.</p>'
 
 
@@ -1226,6 +1243,10 @@ def res_cards(T, up, block_id):
     if V["mode"] == "pdf":
         o = T["online"][0]
         d = card("rc-draw", "📐", "Drawings", f"{up}pdf/tests/{T['id']}.pdf", f"PDF packet · {len(V['pages'])} pages. Also shown on the timed session page.",
+                 f' data-online="{E(o[1])}" data-online-title="{E(o[0])}" data-online-note="{E(o[2])}"')
+    elif T.get("pack"):
+        o = T["online"][0]
+        d = card("rc-draw", "📐", "Drawings", f"{up}pdf/tests/{T['id']}.pdf", "PDF packet: the assembly and every part. Also shown on the timed session page.",
                  f' data-online="{E(o[1])}" data-online-title="{E(o[0])}" data-online-note="{E(o[2])}"')
     elif "drawings" in roles:
         d = card("rc-draw", "📐", "Drawings", roles["drawings"][1], E(roles["drawings"][0]))
@@ -1359,17 +1380,25 @@ def write_session(D, B):
         items = items_for_test(B["test"])
         heading, sub, units, limit = ("Retest: " if B["kind"] == "retest" else "") + T["name"], T["event"], T["units"], T["solo_limit"]
         links = [(l, u) for l, u, _ in T["links"]]
-        if V["mode"] == "pdf":
+        if V["mode"] == "pdf" or T.get("pack"):
             links.insert(0, ("Open the PDF in a new tab", f"{up}pdf/tests/{T['id']}.pdf"))
     cfg = dict(id=B["id"], title=heading, target=B["target"], limit=limit, team=(T["limit"] if B["kind"] != "practice" else None), items=items, viewer=viewer, kind=B["kind"], day=D["n"])
-    link_html = "".join(f'<a href="{E(u)}" target="_blank" rel="noopener">{E(l)}</a>' for l, u in links)
+    def online(u):      # a hosted copy without the packet sends this link to the public source instead (core.js)
+        if "pdf/tests/" not in u or B["kind"] == "practice": return ""
+        o = TESTS[B["test"]]["online"][0]
+        return f' data-online="{E(o[1])}" data-online-title="{E(o[0])}"'
+    link_html = "".join(f'<a href="{E(u)}" target="_blank" rel="noopener"{online(u)}>{E(l)}</a>' for l, u in links)
     if viewer["mode"] == "links":
         T = TESTS[B["test"]]
         big = "".join(f'<a class="pill {"pill-ghost" if role != "test" and role != "start" else "pill-lav"}" href="{E(u)}" target="_blank" rel="noopener">{E(l)} ↗</a>'
                       for l, u, role in T["links"])
-        frame = f"""<div class="linkpanel"><div class="lp-box"><div class="hand kicker">Onshape test</div>
+        each = "".join(f'<a class="pill pill-ghost sm" href="{E(u)}" target="_blank" rel="noopener">{E(n)} ↗</a>' for n, u in drawing_links(B["test"]))
+        each = f'<p class="muted small">Or open one drawing at a time:</p><div class="lp-row">{each}</div>' if each else ""
+        # The packet shows here when this copy has it; app.js swaps in the links when it doesn't.
+        frame = f"""<iframe id="pdf" class="pdf" title="Test drawings" data-src="{up}pdf/tests/{T['id']}.pdf#view=FitH&pagemode=none"></iframe>
+<div class="linkpanel" id="missingpane" hidden><div class="lp-box"><div class="hand kicker">Onshape test</div>
 <h2>This test lives in Onshape</h2><p class="muted">The drawings are tabs inside the Onshape document. Open it in a new browser tab (copy it first, see the day's setup checklist) and keep this page open for the clock and the answer checker.</p>
-<div class="lp-btns">{big}</div></div></div>"""
+<div class="lp-btns">{big}</div>{each}</div></div>"""
     elif viewer["mode"] == "wdwe":
         tabs = "".join(f'<button class="ptab" data-part="{p["id"]}" data-url="{E(p["url"])}" data-frame="{1 if p["frame"] else 0}" data-video="{E(p.get("video") or "")}"{online_attrs(p["id"])}>{E(PARTS[p["id"]]["label"].split(" · ")[0].replace("Model Mania ", "MM "))} · {E(p["name"])}</button>'
                        for p in viewer["parts"])
@@ -1671,6 +1700,7 @@ def build_catalog(days):
         view = dict(m=V["mode"])
         if V["mode"] == "pdf": view["src"] = f"pdf/tests/{tid}.pdf"
         elif V["mode"] == "embed": view["src"] = V["src"]
+        elif T.get("pack"): view["pdf"] = f"pdf/tests/{tid}.pdf"
         tests[tid] = dict(n=T["name"], ev=T["event"], u=T["units"], view=view, links=[[l, u] for l, u, _ in T["links"]], setup=T["setup"],
                           tips=T["tips"], lv=T["level"], lib=bool(T.get("lib")), kind=T["kind"])
         items = items_for_test(tid)
@@ -1728,9 +1758,8 @@ def build_catalog(days):
     return dict(q=Q, tests=tests, nLessons=sum(len(C["lessons"]) for C in ACADEMY))
 
 def build():
-    for d in ("days", "pdf"):
-        shutil.rmtree(os.path.join(ROOT, d), ignore_errors=True)
-    missing = []
+    began = time.time()      # pages are overwritten in place; nothing is deleted (leftovers are listed at the end)
+    missing, nopack = [], []
     for tid, T in TESTS.items():
         T["id"] = tid
         if T["viewer"]["mode"] == "pdf":
@@ -1739,6 +1768,11 @@ def build():
                 make_pdf(os.path.join(ROOT, "pdf", "tests", tid + ".pdf"), T["viewer"]["pages"])
             else:
                 missing.append(tid)      # the session page explains where to get it
+        elif T.get("pack"):
+            if os.path.exists(os.path.join(SRC, f"pk_{tid}.pdf")):
+                make_pdf(os.path.join(ROOT, "pdf", "tests", tid + ".pdf"), [(f"pk_{tid}", i) for i in range(src(f"pk_{tid}").page_count)])
+            else:
+                nopack.append(tid)
     for tid in TEST_PARTS:
         need = sorted({n for n, _ in EXCL_T[tid]["viewer"]["pages"]})
         if all(os.path.exists(os.path.join(SRC, n + ".pdf")) for n in need):
@@ -1750,6 +1784,8 @@ def build():
         shutil.copy(os.path.join(SRC, "x_supervisor_guide.pdf"), os.path.join(ROOT, "pdf", "extra", "event-supervisor-guide.pdf"))
     if missing:
         print("No drawing packet in _build/src for:", ", ".join(sorted(missing)), "(their session pages say how to add one)")
+    if nopack:
+        print("No pk_<test>.pdf in _build/src for:", ", ".join(sorted(nopack)), "(their pages link to Onshape instead)")
     days = plan()
     DAYS[:] = days
     data = dict(n=len(days),
@@ -1770,6 +1806,9 @@ def build():
         what = " | ".join((",".join(B["parts"]) if B["kind"] == "practice" else B["test"]) + f" {B['target']}" for B in D["blocks"])
         print(f"{D['n']:2d} {D['slug']} lvl {D['level']:.2f} x{D['mult']:.2f} total {D['target'] + REVIEW:3d}  {what}")
     print(len(cat["q"]), "questions in the catalog")
+    old = [os.path.relpath(os.path.join(r, f), ROOT) for d in ("days", "pdf") for r, _, fs in os.walk(os.path.join(ROOT, d)) for f in fs
+           if os.path.getmtime(os.path.join(r, f)) < began - 2]
+    if old: print("Left over from an earlier build (safe to remove by hand):", ", ".join(sorted(old)))
     lv = [D["level"] for D in days]
     assert all(a <= b for a, b in zip(lv, lv[1:])), "levels must not decrease"
     pace = [D["mult"] for D in days]

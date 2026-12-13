@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Day 49 · Retest: Suspension Bridge · timer</title>
-<link rel="icon" href="../../assets/favicon.svg?v=1797027088" type="image/svg+xml">
-<link rel="icon" href="../../assets/favicon-32.png?v=1797027088" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png?v=1797027088">
+<link rel="icon" href="../../assets/favicon.svg?v=1797120575" type="image/svg+xml">
+<link rel="icon" href="../../assets/favicon-32.png?v=1797120575" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png?v=1797120575">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..900&family=Permanent+Marker&family=Caveat:wght@500;700&display=swap">
-<link rel="stylesheet" href="../../assets/style.css?v=1797027088">
+<link rel="stylesheet" href="../../assets/style.css?v=1797120575">
 <script>try{var t=localStorage.getItem('ecad-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 </head>
 <body data-page="session">
@@ -38,9 +38,10 @@
 <div class="session-grid">
   <section class="viewer">
     <div class="pdfwrap">
-      <div class="linkpanel"><div class="lp-box"><div class="hand kicker">Onshape test</div>
+      <iframe id="pdf" class="pdf" title="Test drawings" data-src="../../pdf/tests/ggso.pdf#view=FitH&pagemode=none"></iframe>
+<div class="linkpanel" id="missingpane" hidden><div class="lp-box"><div class="hand kicker">Onshape test</div>
 <h2>This test lives in Onshape</h2><p class="muted">The drawings are tabs inside the Onshape document. Open it in a new browser tab (copy it first, see the day's setup checklist) and keep this page open for the clock and the answer checker.</p>
-<div class="lp-btns"><a class="pill pill-lav" href="https://cad.onshape.com/documents/51b545b3385e1c4192d34f3b/w/2c9621a3b177410b39c2e60a" target="_blank" rel="noopener">Submission document (empty part studios) ↗</a><a class="pill pill-ghost" href="https://cad.onshape.com/documents/7376b66eee102af11f427a87/w/71b156d0556d58a14fbda84e/e/abbbc829cda181a98bbe1766" target="_blank" rel="noopener">Drawings (roadway, in the answer-key document) ↗</a><a class="pill pill-ghost" href="https://cad.onshape.com/documents/7376b66eee102af11f427a87/w/71b156d0556d58a14fbda84e/e/f5b14c18ad85161e5182332c" target="_blank" rel="noopener">Answer key (Onshape) ↗</a></div></div></div>
+<div class="lp-btns"><a class="pill pill-lav" href="https://cad.onshape.com/documents/51b545b3385e1c4192d34f3b/w/2c9621a3b177410b39c2e60a" target="_blank" rel="noopener">Submission document (empty part studios) ↗</a><a class="pill pill-ghost" href="https://cad.onshape.com/documents/7376b66eee102af11f427a87/w/71b156d0556d58a14fbda84e/e/abbbc829cda181a98bbe1766" target="_blank" rel="noopener">Drawings (roadway, in the answer-key document) ↗</a><a class="pill pill-ghost" href="https://cad.onshape.com/documents/7376b66eee102af11f427a87/w/71b156d0556d58a14fbda84e/e/f5b14c18ad85161e5182332c" target="_blank" rel="noopener">Answer key (Onshape) ↗</a></div><p class="muted small">Or open one drawing at a time:</p><div class="lp-row"><a class="pill pill-ghost sm" href="https://cad.onshape.com/documents/7376b66eee102af11f427a87/w/71b156d0556d58a14fbda84e/e/a01799c30bedd1831d9de1c0" target="_blank" rel="noopener">Assembly ↗</a><a class="pill pill-ghost sm" href="https://cad.onshape.com/documents/7376b66eee102af11f427a87/w/71b156d0556d58a14fbda84e/e/abbbc829cda181a98bbe1766" target="_blank" rel="noopener">Roadway ↗</a><a class="pill pill-ghost sm" href="https://cad.onshape.com/documents/7376b66eee102af11f427a87/w/71b156d0556d58a14fbda84e/e/8fe8294453457cc56ed31080" target="_blank" rel="noopener">Towers ↗</a><a class="pill pill-ghost sm" href="https://cad.onshape.com/documents/7376b66eee102af11f427a87/w/71b156d0556d58a14fbda84e/e/c5997c2183302c87f7bafcb9" target="_blank" rel="noopener">Cable East ↗</a><a class="pill pill-ghost sm" href="https://cad.onshape.com/documents/7376b66eee102af11f427a87/w/71b156d0556d58a14fbda84e/e/cef0fc663173f89eea169c45" target="_blank" rel="noopener">Cable Splines ↗</a></div></div></div>
       <div class="veil" id="veil">
         <div class="veil-box">
           <div class="hand kicker">Ready?</div>
@@ -51,10 +52,10 @@
         </div>
       </div>
     </div>
-    <div class="viewer-foot"><a href="https://cad.onshape.com/documents/51b545b3385e1c4192d34f3b/w/2c9621a3b177410b39c2e60a" target="_blank" rel="noopener">Submission document (empty part studios)</a><a href="https://cad.onshape.com/documents/7376b66eee102af11f427a87/w/71b156d0556d58a14fbda84e/e/abbbc829cda181a98bbe1766" target="_blank" rel="noopener">Drawings (roadway, in the answer-key document)</a><a href="https://cad.onshape.com/documents/7376b66eee102af11f427a87/w/71b156d0556d58a14fbda84e/e/f5b14c18ad85161e5182332c" target="_blank" rel="noopener">Answer key (Onshape)</a></div>
+    <div class="viewer-foot"><a href="../../pdf/tests/ggso.pdf" target="_blank" rel="noopener" data-online="https://cad.onshape.com/documents/7376b66eee102af11f427a87/w/71b156d0556d58a14fbda84e/e/abbbc829cda181a98bbe1766" data-online-title="the Onshape document">Open the PDF in a new tab</a><a href="https://cad.onshape.com/documents/51b545b3385e1c4192d34f3b/w/2c9621a3b177410b39c2e60a" target="_blank" rel="noopener">Submission document (empty part studios)</a><a href="https://cad.onshape.com/documents/7376b66eee102af11f427a87/w/71b156d0556d58a14fbda84e/e/abbbc829cda181a98bbe1766" target="_blank" rel="noopener">Drawings (roadway, in the answer-key document)</a><a href="https://cad.onshape.com/documents/7376b66eee102af11f427a87/w/71b156d0556d58a14fbda84e/e/f5b14c18ad85161e5182332c" target="_blank" rel="noopener">Answer key (Onshape)</a></div>
   </section>
   <aside class="panel">
-    <div class="res-cards"><a class="res-card rc-draw" href="https://cad.onshape.com/documents/7376b66eee102af11f427a87/w/71b156d0556d58a14fbda84e/e/abbbc829cda181a98bbe1766" target="_blank" rel="noopener"><span class="rc-ico" aria-hidden="true">📐</span><span class="rc-txt"><b>Drawings ↗</b><span>Drawings (roadway, in the answer-key document)</span></span></a><a class="res-card rc-start" href="https://cad.onshape.com/documents/51b545b3385e1c4192d34f3b/w/2c9621a3b177410b39c2e60a" target="_blank" rel="noopener"><span class="rc-ico" aria-hidden="true">🧩</span><span class="rc-txt"><b>Starting document ↗</b><span>The test document is also where you submit: <b>Make a copy</b> and model in it.</span></span></a><a class="res-card rc-key" href="https://cad.onshape.com/documents/7376b66eee102af11f427a87/w/71b156d0556d58a14fbda84e/e/f5b14c18ad85161e5182332c" target="_blank" rel="noopener" data-key-block="2027-02-05-b1"><span class="rc-ico" aria-hidden="true">🔑</span><span class="rc-txt"><b>Answer key ↗</b><span>The checker on the session page has the numbers. Full answer model in Onshape: open it <b>after</b> you finish.</span></span></a></div>
+    <div class="res-cards"><a class="res-card rc-draw" href="../../pdf/tests/ggso.pdf" target="_blank" rel="noopener" data-online="https://cad.onshape.com/documents/7376b66eee102af11f427a87/w/71b156d0556d58a14fbda84e/e/abbbc829cda181a98bbe1766" data-online-title="the Onshape document" data-online-note="Drawings (roadway, in the answer-key document)."><span class="rc-ico" aria-hidden="true">📐</span><span class="rc-txt"><b>Drawings ↗</b><span>PDF packet: the assembly and every part. Also shown on the timed session page.</span></span></a><a class="res-card rc-start" href="https://cad.onshape.com/documents/51b545b3385e1c4192d34f3b/w/2c9621a3b177410b39c2e60a" target="_blank" rel="noopener"><span class="rc-ico" aria-hidden="true">🧩</span><span class="rc-txt"><b>Starting document ↗</b><span>The test document is also where you submit: <b>Make a copy</b> and model in it.</span></span></a><a class="res-card rc-key" href="https://cad.onshape.com/documents/7376b66eee102af11f427a87/w/71b156d0556d58a14fbda84e/e/f5b14c18ad85161e5182332c" target="_blank" rel="noopener" data-key-block="2027-02-05-b1"><span class="rc-ico" aria-hidden="true">🔑</span><span class="rc-txt"><b>Answer key ↗</b><span>The checker on the session page has the numbers. Full answer model in Onshape: open it <b>after</b> you finish.</span></span></a></div>
     <div class="timer card">
       <div class="timer-label" id="timer-label">Modeling time</div>
       <div class="clock" id="clock">0:00:00</div>
@@ -91,12 +92,12 @@
 </div>
 <div class="scrim" data-act="nav"></div>
 <script>window.ECAD_UP = "../../";</script>
-<script src="../../data/days.js?v=1797027088"></script>
-<script src="../../data/catalog.js?v=1797027088"></script>
-<script src="../../assets/cloud-config.js?v=1797027088"></script>
-<script src="../../assets/cloud.js?v=1797027088"></script>
-<script src="../../assets/core.js?v=1797027088"></script>
-<script src="../../assets/app.js?v=1797027088"></script>
-<script src="../../assets/pages.js?v=1797027088"></script>
+<script src="../../data/days.js?v=1797120575"></script>
+<script src="../../data/catalog.js?v=1797120575"></script>
+<script src="../../assets/cloud-config.js?v=1797120575"></script>
+<script src="../../assets/cloud.js?v=1797120575"></script>
+<script src="../../assets/core.js?v=1797120575"></script>
+<script src="../../assets/app.js?v=1797120575"></script>
+<script src="../../assets/pages.js?v=1797120575"></script>
 </body>
 </html>

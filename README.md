@@ -108,6 +108,9 @@ where to save it:
 2. Save it in `_build/src/` under the name the session page shows, for example `_build/src/atx.pdf`.
 3. Rebuild (below).
 
+Tests that live in Onshape can show a packet too: save the assembly and part drawings as one PDF at
+`_build/src/pk_<test id>.pdf` (for example `pk_mason.pdf`) and rebuild. Without it, the page links to each drawing in Onshape.
+
 Practice Exam Library tests, Weekday Weekend, Model Mania and the Onshape speed challenge are linked from
 their original sites, not copied.
 

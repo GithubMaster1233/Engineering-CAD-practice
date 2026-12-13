@@ -374,6 +374,16 @@
       return { qid: cur(), ranked: R.mode === 'ranked' && R.status !== 'done', onAssist: function (qid, lv) { if (R.qids.indexOf(qid) < 0) return; var s = it(qid); if (lv > (s.a || 0)) { s.a = lv; save(); if (qid === cur()) paintQ(); } } };
     };
 
+    // A test that lives in Onshape shows its drawing packet when this copy has the PDF, and its Onshape links when it doesn't.
+    var packets = {};
+    function hasPacket(src) {
+      if (!src || !/^https?:$/.test(location.protocol)) return false;
+      if (!(src in packets)) {
+        packets[src] = false;
+        fetch(UP + src, { method: 'HEAD' }).then(function (r) { if (r.ok) { packets[src] = true; $('#run-view').removeAttribute('data-q'); view(); } }).catch(function () {});
+      }
+      return packets[src];
+    }
     function view() {
       var q = X.q(cur()), box = $('#run-view'), links = [];
       var veil = (R.status === 'idle' && !R.peek) || R.status === 'paused';
@@ -382,6 +392,7 @@
         var T = X.tests[q.tid]; links = T.links.slice();
         if (T.view.m === 'pdf') { inner = '<iframe class="pdf" src="' + UP + T.view.src + '#view=FitH&pagemode=none" title="Drawings"></iframe>'; links.unshift(['Drawings packet (PDF)', UP + T.view.src]); }
         else if (T.view.m === 'embed') inner = '<iframe class="embed" src="' + T.view.src + '" title="Drawings"></iframe>';
+        else if (hasPacket(T.view.pdf)) { inner = '<iframe class="pdf" src="' + UP + T.view.pdf + '#view=FitH&pagemode=none" title="Drawings"></iframe>'; links.unshift(['Drawings packet (PDF)', UP + T.view.pdf]); }
         else inner = '<div class="linkpanel"><div class="lp-box"><div class="hand kicker">' + (T.lib ? 'Practice Exam Library' : 'Onshape test') + '</div><h2>' + esc(T.n) + '</h2><p class="muted">The drawings live in the Onshape document.</p><div class="lp-btns">' +
           T.links.map(function (l, i) { return '<a class="pill ' + (i ? 'pill-ghost' : 'pill-lav') + '" href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + ' ↗</a>'; }).join('') + '</div></div></div>';
         inner += '<details class="setup-float"><summary>Setup for this test</summary><ol>' + T.setup.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol></details>';

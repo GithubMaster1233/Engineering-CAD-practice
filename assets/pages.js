@@ -409,8 +409,8 @@
         box.innerHTML = veil ? '<div class="veil"><div class="veil-box"><div class="hand kicker">' + (R.status === 'paused' ? 'Paused' : 'Ready?') + '</div><p>' +
           (R.status === 'paused' ? 'The drawings are hidden while the clock is stopped.' : 'The drawings stay hidden until you start.') + '</p><button class="pill pill-lav pill-big" data-run="start">' + (R.status === 'paused' ? 'Resume' : 'Start') + '</button>' +
           (R.status === 'idle' ? '<button class="linkbtn" data-run="peek">Peek without starting</button>' : '') + '</div></div>' : inner;
-        var lp = !veil && pk && packets[pk] === null && $('.linkpanel h2', box);
-        if (lp) lp.parentNode.insertBefore(X.packet.box(X.packet.name(pk), function () { lookFor(pk); }), lp.nextSibling);
+        var lp = pk && packets[pk] === null && $(veil ? '.veil-box' : '.linkpanel h2', box);
+        if (lp) { var pb = X.packet.box(X.packet.name(pk), function () { lookFor(pk); }); if (veil) lp.appendChild(pb); else lp.parentNode.insertBefore(pb, lp.nextSibling); }
       }
       $('#run-links').innerHTML = links.map(function (l) { return '<a href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a>'; }).join('');
     }

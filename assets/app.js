@@ -756,6 +756,22 @@
       if (e.key === NS + S.id) { st = load(S.id) || fresh(); paint(); }
     });
     paint();
+
+    // No drawings in this copy: offer to add them on the start screen, before the clock (or a ranked attempt) starts.
+    (function () {
+      var vb = veil && $('.veil-box', veil), want = tabs.map(function (t) { return t.getAttribute('data-url'); });
+      if (iframe && iframe.getAttribute('data-src')) want.push(iframe.getAttribute('data-src'));
+      want = want.filter(function (u) { return ECAD.packet.name(u); });
+      if (!vb || !want.length) return;
+      function check(box) {
+        Promise.all(want.map(ECAD.packet.find)).then(function (at) {
+          var gone = want.filter(function (u, i) { return !at[i]; })[0];
+          if (!gone) { if (box) box.innerHTML = '<p role="status"><b>✓ Drawings ready.</b> They show here when you start.</p>'; return; }
+          if (!box) vb.appendChild(box = ECAD.packet.box(ECAD.packet.name(gone), function () { check(box); }));
+        });
+      }
+      check(null);
+    })();
   }
 
   var page = document.body.getAttribute('data-page');

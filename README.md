@@ -18,7 +18,7 @@ a novice to state level in 52 numbered days of about 2–3 hours each, with:
   Science Olympiad formulas (100 points per part by volume error, 100 for the assembly's center of mass). Analytics keeps the history of every run.
 - **Accuracy log:** Analytics lists every finished test with its first-try accuracy and how each part went.
 - **ELO rating:** your rating moves with your first ranked attempt at each question. It shows your weakest
-  categories and runs a spaced-repetition Review Lab for misses.
+  categories and runs a spaced-repetition Review Lab that reviews each miss with a different part built the same way (labels in `_build/methods.py`).
 - **CAD Academy:** 37 short lessons with step-by-step Onshape instructions, practice questions and a quiz.
   Together they cover every technique used in the calendar's tests.
 - **Claude tutor:** optional. It needs your own Anthropic API key, which stays in your browser.

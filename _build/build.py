@@ -12,6 +12,7 @@ import base64, datetime as dt, html, json, math, os, re, shutil, time
 import fitz  # PyMuPDF
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from methods import METHODS, part_methods
 from content import DRAWINGS, MM, EXTRA, SPEED, PEL, PEL_DATA, PEL_GUIDE, PDIFF, ACADEMY, LESSON_TESTS, RESOURCES
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1350,7 +1351,7 @@ def write_day(D, prev_d, next_d):
     nav += '</nav>'
     total = D["target"] + REVIEW
     steps = "".join(f'<li><b>Block {B["k"]} · {E(block_title(B))}</b> <span class="muted">· {kind_label(B).lower()} · <span data-tmin="{B["target"]}">{hm(B["target"])}</span></span></li>' for B in D["blocks"])
-    steps += f'<li><b>Review</b> <span class="muted">· {REVIEW} min</span>: open the <a href="{up}review.html">Review Lab</a> for anything due, compare with the answer models, and write down the one habit that cost the most time.</li>'
+    steps += f'<li><b>Review</b> <span class="muted">· {REVIEW} min</span>: open the <a href="{up}review.html">Review Lab</a> and model one similar part for anything due, compare with the answer models, and write down the one habit that cost the most time.</li>'
     blocks = "".join(block_html(D, B, up) for B in D["blocks"])
     body = f"""<main class="page">
 <header class="day-hero">
@@ -1620,7 +1621,7 @@ def write_pages():
 </div></main>"""
     open(os.path.join(ROOT, "run.html"), "w", encoding="utf8").write(shell("Session · Engineering CAD", run_body, 0, page="run"))
     simple_page("review.html", "Review Lab · Engineering CAD", "review", "Review Lab", 'Fix it, then <span class="mk mint">remember it</span>',
-                "Anything you missed, skipped, needed help with, or finished slowly comes back after 1, 3, 7 and 14 days. Get it right fast and it skips ahead; miss it and it starts again tomorrow.",
+                "Anything you missed, skipped, needed help with, or finished slowly comes back here, as a different part built the same way. Two new parts right, about a week apart, and it counts as understood. Miss one and it starts again tomorrow.",
                 '<div id="review"></div>')
     simple_page("notebook.html", "Error log · Engineering CAD", "notebook", "Error log", 'Your <span class="mk amb">error log</span>',
                 "Every wrong answer is logged with what you entered, the right answer and why it was off. Look for the mistake type that keeps coming back.",
@@ -1767,7 +1768,12 @@ def build_catalog(days):
     for q in Q:
         if not q["tol"]: del q["tol"]
         if not q["key"]: del q["key"]
-    return dict(q=Q, tests=tests, nLessons=sum(len(C["lessons"]) for C in ACADEMY))
+    mt = part_methods()
+    for q in Q:
+        if q["id"] in mt: q["mt"] = mt.pop(q["id"])
+        elif q["id"].startswith("p:") or ":p" in q["id"][2:]: print("no build method yet (add it to _build/methods.py):", q["id"], q["n"])
+    if mt: print("build methods for parts that don't exist:", *mt)
+    return dict(q=Q, methods=METHODS, tests=tests, nLessons=sum(len(C["lessons"]) for C in ACADEMY))
 
 def build():
     began = time.time()      # pages are overwritten in place; nothing is deleted (leftovers are listed at the end)

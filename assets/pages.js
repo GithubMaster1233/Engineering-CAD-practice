@@ -14,7 +14,8 @@
 
   /* Start a session, after warning about questions from upcoming calendar days (doing them early spoils that day)
      and about ranked questions whose one rated attempt is already used. */
-  function startRun(ids, mode, title, src, timed) {
+  /* rf = { part: [missed questions it reviews] } */
+  function startRun(ids, mode, title, src, timed, rf) {
     ids = ids.filter(X.q); if (!ids.length) return;
     var up = ids.filter(function (id) { return X.upcoming(X.q(id)); });
     if (up.length) {
@@ -31,18 +32,24 @@
       } else if (u.length && !confirm(u.length + ' of these already had their ranked attempt, so only the other ' + (ids.length - u.length) + ' will change your ELO. Start?')) return;
     }
     X.openRun({ title: title || (ids.length === 1 ? X.qTitle(X.q(ids[0])) : ids.length + ' questions'), mode: mode,
-      timed: mode === 'ranked' ? true : (timed == null ? X.settings().timed : timed), qids: ids, src: src || 'run' });
+      timed: mode === 'ranked' ? true : (timed == null ? X.settings().timed : timed), qids: ids, src: src || 'run', rf: rf });
   }
   X.startRun = startRun;
+  function planFor(plan) { var o = {}; plan.forEach(function (p) { if (p.rf) o[p.q] = p.rf; }); return o; }
   /* What the automatic pickers draw from: not on an upcoming calendar day. */
   function open_(q) { return X.available(q); }
+
+  function forMap(v) {
+    if (!v) return undefined;
+    var o = {}; v.split(' ').forEach(function (x) { var i = x.indexOf('='); o[x.slice(0, i)] = x.slice(i + 1).split('+'); }); return o;
+  }
 
   /* ---------- global actions ---------- */
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-start]');
     if (b) {
       e.preventDefault();
-      startRun(b.getAttribute('data-start').split(' '), b.getAttribute('data-mode') || 'practice', b.getAttribute('data-title'), b.getAttribute('data-src'));
+      startRun(b.getAttribute('data-start').split(' '), b.getAttribute('data-mode') || 'practice', b.getAttribute('data-title'), b.getAttribute('data-src'), null, forMap(b.getAttribute('data-for')));
       return;
     }
     b = e.target.closest('[data-act="quick-ranked"]');
@@ -187,8 +194,8 @@
       $('#qa-resume').href = first; $('#qa-resume-sub').textContent = openBlocks.length ? 'Day ' + openBlocks[0][0].n + ' block' : open[0].title;
     }
     var due = X.srDue();
-    pr += '<div class="prio"><span class="hand">Review</span>' + (due.length ? '<b>' + due.length + '</b> question' + (due.length > 1 ? 's' : '') + ' due. <button class="linkbtn" data-start="' +
-      due.map(function (d) { return d.q; }).join(' ') + '" data-src="review" data-title="Review Lab · ' + due.length + ' due">Review now →</button>' : '<span class="muted">Nothing due. Nice.</span>') + '</div>';
+    pr += '<div class="prio"><span class="hand">Review</span>' + (due.length ? '<b>' + due.length + '</b> question' + (due.length > 1 ? 's' : '') + ' due. <button class="linkbtn"' +
+      X.reviewAttrs(X.reviewPlan(due)) + ' data-title="Review Lab · ' + due.length + ' due">Review now →</button>' : '<span class="muted">Nothing due. Nice.</span>') + '</div>';
     var done = X.done(), att = X.attempted();
     var rec = X.pick(X.all.filter(function (q) { return open_(q) && !att[q.id]; }), 3);
     pr += '<div class="prio"><span class="hand">Extra practice</span>' + (rec.length ? '<ul class="plain">' + rec.map(function (q) { return qRowMini(q, 'ranked'); }).join('') + '</ul>'
@@ -213,7 +220,7 @@
   var SEL = [['question', 'One question'], ['test', 'Whole test'], ['source', 'Source'], ['topic', 'Topic'], ['range', 'Difficulty'], ['weak', 'Weakness'],
     ['random', 'Random'], ['review', 'Review due']];
   function initPractice() {
-    var S = X.settings(), sel = 'question', picked = [], note = '';
+    var S = X.settings(), sel = 'question', picked = [], plan = [], note = '';
     var tests = Object.keys(X.tests).sort(function (a, b) { return X.tests[a].lv - X.tests[b].lv; });
     var el = $('#builder');
     el.innerHTML = '<h2>Build a session</h2><div class="segs" id="sel">' + SEL.map(function (s) { return '<button data-sel="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div>' +
@@ -245,7 +252,7 @@
       else if (sel === 'range') o = tierSel(true) + '<label>From level <input type="number" id="o-lo" min="1" max="10" step="0.5" value="' + Math.max(1, Math.floor(X.lvOfRating(X.elo().r))) + '"></label><label>to <input type="number" id="o-hi" min="1" max="10" step="0.5" value="' + Math.min(10, Math.floor(X.lvOfRating(X.elo().r)) + 2) + '"></label>';
       else if (sel === 'weak') o = '<p class="muted small">Picks from your weakest category right now: <b>' + X.weakest() + '</b>, near your rating.</p>';
       else if (sel === 'random') o = '<p class="muted small">Any question from the whole library.</p>';
-      else if (sel === 'review') o = '<p class="muted small">Everything due in your Review Lab (' + X.srDue().length + ' now).</p>';
+      else if (sel === 'review') o = '<p class="muted small">Everything due in your Review Lab (' + X.srDue().length + ' now), using a similar part for each miss where there is one.</p>';
       $('#opts').innerHTML = o;
       $$('#opts input, #opts select').forEach(function (i) { i.addEventListener('input', compute); i.addEventListener('change', compute); });
       compute();
@@ -268,7 +275,7 @@
         picked = q ? [q] : []; return show('Pick a question from the list (start typing).');
       }
       if (sel === 'test') { var t = $('#o-t').value; picked = X.all.filter(function (q) { return q.tid === t; }); return show(); }
-      if (sel === 'review') { picked = X.srDue().map(function (d) { return X.q(d.q); }); return show('Nothing is due.'); }
+      if (sel === 'review') { plan = X.reviewPlan(); picked = plan.map(function (p) { return X.q(p.q); }); return show('Nothing is due.'); }
       if (sel === 'source') pool = pool.filter(function (q) { return q.src === $('#o-s').value; });
       if (sel === 'topic') {
         var c = $('#o-c').value, kw = ($('#o-k').value || '').toLowerCase().split(/[,\s]+/).filter(Boolean);
@@ -297,7 +304,7 @@
       else if (b.id === 'shuffle') compute();
       else if (b.id === 'go' && picked.length) {
         var title = sel === 'test' ? X.tests[$('#o-t').value].n + ' · whole test' : sel === 'question' ? X.qTitle(picked[0]) : SEL.filter(function (s) { return s[0] === sel; })[0][1] + ' · ' + picked.length + ' questions';
-        startRun(picked.map(function (q) { return q.id; }), mode, title, sel === 'review' ? 'review' : 'run', timed);
+        startRun(picked.map(function (q) { return q.id; }), mode, title, sel === 'review' ? 'review' : 'run', timed, sel === 'review' ? planFor(plan) : undefined);
       }
     });
     $('#count').addEventListener('input', compute); $('#fresh').addEventListener('change', compute); $('#ahead').addEventListener('change', compute);
@@ -433,7 +440,7 @@
         ? '<button class="btn btn-sm" data-run="check">Submit answer</button>'
         : '<button class="btn btn-sm btn-ghost" data-run="manual">' + (q.how === 'video' ? 'Matches the video ✓' : q.how === 'model' ? 'Matches answer model ✓' : 'Done, matches drawing ✓') + '</button>';
       $('#run-q').innerHTML = '<div class="item' + (s.ok ? ' ok' : '') + '"><div class="item-head"><div><div class="item-label">' +
-        (R.cur + 1) + '. ' + esc(X.qTitle(q)) + '</div><div class="item-sub">' + esc(X.srcLabel(q)) + ' · material ' + esc(q.mat) + ' · ' + X.badge(q) + '</div></div></div>' +
+        (R.cur + 1) + '. ' + esc(X.qTitle(q)) + '</div><div class="item-sub">' + esc(X.srcLabel(q)) + ' · material ' + esc(q.mat) + ' · ' + X.badge(q) + '</div>' + ((R.rf || {})[q.id] ? '<div class="item-sub">Reviews your miss on ' + R.rf[q.id].map(function (k) { return '<b>' + esc(qName(k)) + '</b>'; }).join(' and ') + (q.mt ? ': same method, new part' : '') + '</div>' : '') + '</div></div>' +
         '<div class="item-row' + (isCom ? ' com' : '') + '">' + inputs + actions + '</div>' +
         '<div class="item-msg ' + (s.msgCls || '') + '">' + (s.msg || '') + '</div>' +
         '<div class="item-foot small muted">' + (keyed ? (q.atol ? 'Type your mass here, not on the part page. Use every decimal Onshape shows.' : 'Type the value as Onshape shows it, any unit.') : how[q.how]) +
@@ -538,7 +545,7 @@
       R.qids.forEach(function (qid) {
         var s = R.items[qid] || {};
         X.record({ q: qid, m: R.mode, ok: !!s.ok, ms: s.ms || 0, tg: R.timed ? R.tg[qid] : null, tries: s.tries || 0, a: s.a || 0, rv: !!s.rv, sk: !s.ok, gave: !!s.gave,
-          flag: !!s.flag, src: R.src === 'review' ? 'review' : 'run', sess: R.id, nr: R.peeked ? 'drawings seen before the clock ran (peek)' : undefined });
+          flag: !!s.flag, src: R.src === 'review' ? 'review' : 'run', rf: (R.rf || {})[qid], sess: R.id, nr: R.peeked ? 'drawings seen before the clock ran (peek)' : undefined });
       });
       R.eloDelta = X.elo().r - before; R.finished = Date.now(); save(); paint();
     }
@@ -576,29 +583,48 @@
 
   /* =====================================================================  review lab */
   function initReview() {
-    var el = $('#review'), sr = X.sr(), due = X.srDue(), errs = X.errors(), now = Date.now();
-    var up = Object.keys(sr).filter(function (k) { return !sr[k].done && sr[k].due > now && X.q(k); }).sort(function (a, b) { return sr[a].due - sr[b].due; });
-    var grads = Object.keys(sr).filter(function (k) { return sr[k].done; });
-    function similar(q) {
-      var cs = X.cats(q), pool = X.all.filter(function (o) { return o.id !== q.id && X.available(o) && (!q.tid || o.tid !== q.tid) && Math.abs(X.lv(o) - X.lv(q)) <= 1 && X.cats(o).some(function (c) { return cs.indexOf(c) >= 0 && c !== 'Technical Drawings'; }); });
-      return pool[Math.floor(Math.random() * pool.length)];
+    var el = $('#review'), alt = {};
+    function chips(ms) { return ms.map(function (k) { return '<span class="chip">' + esc(X.method(k).n) + '</span>'; }).join(' '); }
+    function card(p) {
+      var q = X.q(p.q), errs = X.errors(), head = '';
+      var missed = p.d.map(function (d) {
+        var o = X.q(d.q), last = errs.filter(function (e) { return e.q === d.q; }).slice(-1)[0];
+        return '<div class="rv-miss"><div class="small"><b>' + esc(X.qTitle(o)) + '</b> <span class="muted">· ' + esc(d.why) + (d.st ? ' · 1 new part right so far' : '') + '</span></div>' +
+          (last ? '<div class="rv-last small"><span>Your answer: <b>' + esc(last.ans) + '</b></span><span>Correct: <b>' + esc(last.correct) + '</b></span><span>' + esc(last.msg) + '</span></div>' : '') +
+          '<div class="row-btns">' + (p.rf ? '<button class="linkbtn small" data-start="' + o.id + '" data-src="review">Redo this same one instead</button>' : '') +
+          '<button class="linkbtn small" data-act="tutor" data-q="' + o.id + '">Ask Claude to explain</button><button class="linkbtn small" data-und="' + o.id + '">Mark understood</button></div></div>';
+      }).join('');
+      if (p.rf) {
+        var tip = X.method(p.m.same[0]);
+        head = '<div class="rv-top"><span class="hand kicker">Model this instead</span><br><b>' + esc(X.qTitle(q)) + '</b> ' + X.badge(q) + '<span class="muted small"> · ~' + Math.round(q.ex * X.paceMult()) + ' min' + (p.m.seen ? ' · you did this one a while ago' : ' · new to you') + '</span></div>' +
+          '<p class="small">' + (p.m.close ? '<b>Built the same way:</b> ' : '<b>Looser match, but it also uses:</b> ') + chips(p.m.same) + '<br>' + esc(tip.tip) + '</p>' +
+          '<div class="row-btns"><button class="pill pill-lav sm"' + X.reviewAttrs([p]) + '>Start this part</button>' + (p.more ? '<button class="pill pill-ghost sm" data-alt="' + p.d[0].q + '">Show a different part</button>' : '') + '</div>';
+      } else {
+        head = '<div class="rv-top"><b>' + esc(X.qTitle(q)) + '</b> ' + X.badge(q) + '</div><p class="small">' +
+          (q.ck === 'com' ? 'A different assembly can\'t fix this one. Open your old document, check each mate and material against the drawing, and correct what was wrong. No need to model the parts again.'
+            : 'No similar part is free right now without spoiling a calendar day, so this one comes back itself.') + '</p>' +
+          '<div class="row-btns"><button class="pill pill-lav sm" data-start="' + q.id + '" data-src="review">' + (q.ck === 'com' ? 'Fix and re-check' : 'Reattempt') + '</button></div>';
+      }
+      return '<div class="rv-card">' + head + '<div class="rv-from"><p class="small muted">' + (p.rf ? (p.d.length > 1 ? 'One part that reviews ' + p.d.length + ' misses' : 'Reviews this miss') + '. Look at what went wrong before you start:' : 'What happened:') + '</p>' + missed + '</div></div>';
     }
-    var out = '<section class="card"><div class="review-head"><h2>Due now <span class="muted">(' + due.length + ')</span></h2>' +
-      (due.length ? '<button class="pill pill-lav" data-start="' + due.map(function (d) { return d.q; }).join(' ') + '" data-src="review" data-title="Review Lab · ' + due.length + ' due">Review all due →</button>' : '') + '</div>';
-    out += due.length ? due.map(function (d) {
-      var q = X.q(d.q), last = errs.filter(function (e) { return e.q === d.q; }).slice(-1)[0], sim = similar(q);
-      return '<div class="rv-card"><div class="rv-top"><b>' + esc(X.qTitle(q)) + '</b> ' + X.badge(q) + '<span class="muted small"> · review ' + (Math.min(d.st, 3) + 1) + ' of 4 · ' + esc(d.why) + '</span></div>' +
-        (last ? '<div class="rv-last small"><span>Your answer: <b>' + esc(last.ans) + '</b></span><span>Correct: <b>' + esc(last.correct) + '</b></span><span>' + esc(last.msg) + '</span></div>' : '<p class="small muted">No wrong answer logged (added for: ' + esc(d.why) + ').</p>') +
-        '<p class="small"><b>What it takes:</b> ' + esc(q.why) + ' <span class="muted">Skills: ' + q.sk.map(esc).join(' · ') + '</span></p>' +
-        '<div class="row-btns"><button class="pill pill-lav sm" data-start="' + q.id + '" data-src="review">Reattempt</button>' +
-        (sim ? '<button class="pill pill-ghost sm" data-start="' + sim.id + '" title="' + esc(X.qTitle(sim)) + '">Similar question</button>' : '') +
-        '<button class="pill pill-ghost sm" data-act="tutor" data-q="' + q.id + '">Ask Claude to explain</button><button class="pill pill-ghost sm" data-und="' + q.id + '">Mark understood</button></div></div>';
-    }).join('') : '<p class="muted">Nothing due. Misses, skips, slow parts and anything Claude helped with will show up here 1 day later.</p>';
-    out += '</section><div class="two"><section class="card"><h2>Coming up</h2>' + (up.length ? '<table class="mini"><tbody>' + up.slice(0, 30).map(function (k) {
-      return '<tr><td>' + esc(qName(k)) + '</td><td class="muted">' + dateStr(sr[k].due) + '</td><td class="small muted">stage ' + (sr[k].st + 1) + '/4</td><td><button class="linkbtn small" data-start="' + k + '" data-src="review">now</button></td></tr>'; }).join('') + '</tbody></table>' : '<p class="muted">Nothing scheduled.</p>') +
-      '</section><section class="card"><h2>Understood <span class="muted">(' + grads.length + ')</span></h2>' + (grads.length ? '<ul class="plain small">' + grads.slice(-20).map(function (k) { return '<li>✓ ' + esc(qName(k)) + '</li>'; }).join('') + '</ul>' : '<p class="muted">Questions graduate after 4 good reviews (1, 3, 7, 14 days apart), or when you mark them understood.</p>') + '</section></div>';
-    el.innerHTML = out;
-    el.addEventListener('click', function (e) { var b = e.target.closest('[data-und]'); if (b) { X.srUnderstood(b.getAttribute('data-und')); location.reload(); } });
+    function render() {
+      var sr = X.sr(), due = X.srDue(), now = Date.now(), plan = X.reviewPlan(due, alt);
+      var up = Object.keys(sr).filter(function (k) { return !sr[k].done && sr[k].due > now && X.q(k); }).sort(function (a, b) { return sr[a].due - sr[b].due; });
+      var grads = Object.keys(sr).filter(function (k) { return sr[k].done; });
+      var out = '<section class="card"><div class="review-head"><h2>Due now <span class="muted">(' + due.length + ')</span></h2>' +
+        (plan.length > 1 ? '<button class="pill pill-lav"' + X.reviewAttrs(plan) + ' data-title="Review Lab · ' + due.length + ' due">Review all due →</button>' : '') + '</div>';
+      out += plan.length ? plan.map(card).join('') : '<p class="muted">Nothing due. Misses, skips, slow parts and anything Claude helped with will show up here 1 day later.</p>';
+      out += '</section><div class="two"><section class="card"><h2>Coming up</h2>' + (up.length ? '<table class="mini"><tbody>' + up.slice(0, 30).map(function (k) {
+        var p = X.reviewPlan([Object.assign({ q: k }, sr[k])])[0];
+        return '<tr><td>' + esc(qName(k)) + '</td><td class="muted">' + dateStr(sr[k].due) + '</td><td class="small muted">' + (sr[k].st ? '1 right so far' : '') + '</td><td><button class="linkbtn small"' + X.reviewAttrs([p]) + '>now</button></td></tr>'; }).join('') + '</tbody></table>' : '<p class="muted">Nothing scheduled.</p>') +
+        '</section><section class="card"><h2>Understood <span class="muted">(' + grads.length + ')</span></h2>' + (grads.length ? '<ul class="plain small">' + grads.slice(-20).map(function (k) { return '<li>✓ ' + esc(qName(k)) + '</li>'; }).join('') + '</ul>' : '<p class="muted">A miss lands here after you get two new parts of the same kind right, or when you mark it understood.</p>') + '</section></div>';
+      el.innerHTML = out;
+    }
+    render();
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-und]'); if (b) { X.srUnderstood(b.getAttribute('data-und')); location.reload(); return; }
+      b = e.target.closest('[data-alt]'); if (b) { var k = b.getAttribute('data-alt'); alt[k] = (alt[k] || 0) + 1; render(); }
+    });
   }
 
   /* =====================================================================  notebook */

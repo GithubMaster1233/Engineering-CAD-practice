@@ -476,14 +476,19 @@
   E.srUnderstood = function (qid) { var s = E.sr(); if (s[qid]) { s[qid].done = true; s[qid].doneAt = Date.now(); E.set('ecad-sr', s); } };
   E.srUpdate = function (ev) {
     if (ev.src === 'review') {
-      var s = E.sr(), c = s[ev.q] || { st: 0, why: 'review', added: Date.now() };
-      var fast = ev.tg && ev.ms && ev.ms <= ev.tg;
-      if (ev.ok && !ev.rv && (ev.a || 0) < 2) {
-        c.st += fast ? 2 : 1;
-        if (c.st >= 4) { c.done = true; c.doneAt = Date.now(); }
-        c.due = Date.now() + INT[Math.min(c.st, 3)] * DAY;
-      } else { c.st = 0; c.due = Date.now() + DAY; c.done = false; }
-      c.last = Date.now(); s[ev.q] = c; E.set('ecad-sr', s);
+      // ev.rf: the missed questions this part was a review for (a different part built the same way).
+      var s = E.sr(), fast = ev.tg && ev.ms && ev.ms <= ev.tg;
+      (ev.rf || [ev.q]).forEach(function (id) {
+        var c = s[id] || { st: 0, why: 'review', added: Date.now() };
+        if (ev.ok && !ev.rv && (ev.a || 0) < 2) {
+          c.st += ev.rf || fast ? 2 : 1;      // a part you had never seen proves more than the same one again
+          if (c.st >= 4) { c.done = true; c.doneAt = Date.now(); }
+          c.due = Date.now() + INT[Math.min(c.st, 3)] * DAY;
+        } else { c.st = 0; c.due = Date.now() + DAY; c.done = false; }
+        c.last = Date.now(); s[id] = c;
+      });
+      E.set('ecad-sr', s);
+      if (ev.rf && ev.flag) E.srAdd(ev.q, 'marked for review');
       return;
     }
     var why = [];
@@ -592,7 +597,7 @@
   E.newRun = function (o) {
     var id = 'r' + Date.now().toString(36);
     var R = E.elo().r, m = E.paceMult(R);
-    var run = { id: id, title: o.title, mode: o.mode, timed: o.timed, src: o.src || 'run', qids: o.qids, created: Date.now(), status: 'idle', acc: 0, t0: null, cur: 0, items: {},
+    var run = { id: id, title: o.title, mode: o.mode, timed: o.timed, src: o.src || 'run', rf: o.rf || undefined, qids: o.qids, created: Date.now(), status: 'idle', acc: 0, t0: null, cur: 0, items: {},
       tg: {}, pace: m };
     o.qids.forEach(function (qid) { var q = BY[qid]; run.tg[qid] = Math.round(q.ex * m * 60000); });
     E.set('ecad-run:' + id, run);
@@ -655,6 +660,48 @@
   E.curDay = function () { for (var i = 0; i < E.days.length; i++) if (!E.dayDone(E.days[i])) return E.days[i]; return null; };
   E.upcoming = function (q) { var c = E.curDay(); return !!(q.at && c && q.at[2] > c.n); };
   E.available = function (q) { return !E.upcoming(q); };
+  /* ---------- reviewing with a different part ---------- */
+  E.method = function (k) { var m = (CAT.methods || {})[k]; return m ? { n: m[0], tip: m[1] } : null; };
+  /* Parts to review q with, best first: built the same way, near its level, never opened, and not on today's or a later
+     calendar day. A part you did over three weeks ago is a last resort. 'close' means one's main method is the other's
+     main or secondary method. Centers of mass have no stand-in: the mistake is in that one assembly. */
+  var OLD = 21 * 86400000;
+  E.similar = function (q) {
+    if (!q.mt) return [];
+    var c = E.curDay(), seen = {}, sr = E.sr(), now = Date.now();
+    E.events().forEach(function (e) { seen[e.q] = Math.max(seen[e.q] || 0, e.t); });
+    return E.all.filter(function (o) {
+      return o.mt && o.id !== q.id && !(q.tid && o.tid === q.tid) && !/^p:(mm\d+p2|cswp|ttt)/.test(o.id) && !(sr[o.id] && !sr[o.id].done) &&
+        !(o.at && c && o.at[2] >= c.n && !seen[o.id]) && !(o.at && E.upcoming(o)) && !(seen[o.id] && now - seen[o.id] < OLD) && Math.abs(o.lv - q.lv) <= 2.5;
+    }).map(function (o) {
+      var a = q.mt, b = o.mt, same = a.filter(function (m) { return b.indexOf(m) >= 0; });
+      if (!same.length) return null;
+      var main = a[0] === b[0], close = main || b.indexOf(a[0]) >= 0 || a.indexOf(b[0]) >= 0;
+      return { q: o, same: same, close: close, seen: !!seen[o.id],
+        s: (main ? 6 : b.indexOf(a[0]) >= 0 ? 4 : close ? 3 : 0) + 1.2 * same.length - 1.6 * Math.abs(o.lv - q.lv) + (o.ck === 'manual' ? 0 : 1) - 0.08 * o.ex - (seen[o.id] ? 5 : 0) };
+    }).filter(Boolean).sort(function (x, y) { return y.s - x.s || (x.q.id < y.q.id ? -1 : 1); });
+  };
+  /* One entry per thing to do: { q: part to model, rf: [missed questions it reviews], m: the match, d: [queue entries] }.
+     A part that fits two due misses covers both. rf is null when the missed question itself has to be redone.
+     alt = { missed question: how many suggestions to skip }. */
+  E.reviewPlan = function (due, alt) {
+    var out = [], used = {};
+    (due || E.srDue()).forEach(function (d) {
+      var q = BY[d.q], n = (alt || {})[d.q] || 0, all = E.similar(q);
+      var shared = !n && all.filter(function (x) { return x.close && used[x.q.id] && Math.abs(x.q.lv - q.lv) <= 1.5; })[0];
+      if (shared) { var u = used[shared.q.id]; u.rf.push(d.q); u.d.push(d); return; }
+      var free = all.filter(function (x) { return !used[x.q.id]; }), m = free.length ? free[n % Math.min(free.length, 8)] : null;
+      var e = { q: m ? m.q.id : d.q, rf: m ? [d.q] : null, m: m, d: [d], more: Math.min(free.length, 8) > 1 };
+      if (m) used[m.q.id] = e;
+      out.push(e);
+    });
+    return out;
+  };
+  /* Button attributes that start these reviews (see data-start in pages.js). */
+  E.reviewAttrs = function (plan) {
+    return ' data-start="' + plan.map(function (p) { return p.q; }).join(' ') + '" data-src="review" data-for="' +
+      plan.filter(function (p) { return p.rf; }).map(function (p) { return p.q + '=' + p.rf.join('+'); }).join(' ') + '"';
+  };
   /* Questions whose one rated attempt is already used (any ranked attempt, rated or not). */
   E.rankedUsed = function () { var d = {}; E.events().forEach(function (e) { if (e.m === 'ranked') d[e.q] = 1; }); return d; };
   E.done = function () { var d = {}; E.events().forEach(function (e) { if (e.ok) d[e.q] = 1; }); return d; };

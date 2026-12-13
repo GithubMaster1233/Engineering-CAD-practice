@@ -410,6 +410,10 @@ table.lib .qn:hover { text-decoration: underline; }
 .rv-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rv-last { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0; padding: 8px 12px; background: var(--bad-soft); border-radius: 10px; }
 .rv-card .row-btns { margin-top: 10px; }
+.rv-from { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--dash); }
+.rv-from > p { margin: 0 0 6px; }
+.rv-miss + .rv-miss { margin-top: 12px; }
+.rv-miss .row-btns { margin-top: 4px; gap: 4px 16px; }
 .note-in { width: 100%; min-height: 64px; margin-top: 10px; resize: vertical; }
 
 /* charts: single series in one blue, recessive grid, hover crosshair + tooltip, table view */

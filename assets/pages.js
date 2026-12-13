@@ -468,6 +468,7 @@
       $('#run-clock-label').textContent = R.timed ? 'Session time' : 'Session time (untimed: for your stats only)';
       view(); paintNav(); paintQ(); tick();
       if (st === 'done') showResults();
+      X.showGuides($('#guides'), st === 'done' ? R.qids : []);
       var n = R.qids.filter(function (q) { return (R.items[q] || {}).ok; }).length;
       $('#timer-msg').textContent = st === 'done' ? 'Finished.' : n + ' of ' + R.qids.length + ' solved';
     }

@@ -661,6 +661,41 @@
   E.upcoming = function (q) { var c = E.curDay(); return !!(q.at && c && q.at[2] > c.n); };
   E.available = function (q) { return !E.upcoming(q); };
   /* ---------- reviewing with a different part ---------- */
+  /* Fastest way to build each part. data/guides.js loads only after a block is finished, so it can't spoil one. */
+  var guideLoad;
+  function loadGuides() {
+    return guideLoad || (guideLoad = new Promise(function (done, fail) {
+      if (window.ECAD_GUIDES) return done(window.ECAD_GUIDES);
+      var s = document.createElement('script'), cat = document.querySelector('script[src*="data/catalog.js"]');
+      s.src = cat ? cat.getAttribute('src').replace('catalog.js', 'guides.js') : (window.ECAD_UP || '') + 'data/guides.js';
+      s.onload = function () { window.ECAD_GUIDES ? done(window.ECAD_GUIDES) : fail(); };
+      s.onerror = function () { guideLoad = null; s.remove(); fail(); };
+      document.head.appendChild(s);
+    }));
+  }
+  /* Fills box with one guide per question; an empty list hides it. */
+  E.showGuides = function (box, qids) {
+    if (!box) return;
+    qids = qids.filter(function (id, i) { return id && E.q(id) && qids.indexOf(id) === i; });
+    var sig = qids.join(' '), oneTest = qids.every(function (id) { return E.q(id).tid === E.q(qids[0]).tid; });
+    if (box.getAttribute('data-for') === sig) return;
+    box.setAttribute('data-for', sig); box.hidden = !qids.length; box.innerHTML = '';
+    if (!qids.length) return;
+    loadGuides().then(function (G) {
+      if (box.getAttribute('data-for') !== sig) return;
+      box.innerHTML = '<h2>⚡ Fastest way to build ' + (qids.length > 1 ? 'each part' : 'it') + '</h2>' +
+        '<p class="muted small">Compare this with how you built it. If your way took more features, try this order next time.</p>' +
+        qids.map(function (id) {
+          var q = E.q(id), g = G[id], m = E.method((q.mt || [])[0]);
+          return '<details class="guide" data-guide="' + E.esc(id) + '"' + (qids.length === 1 ? ' open' : '') + '><summary>' + E.esc((oneTest ? q.n : E.qTitle(q)).replace(' · center of mass', '')) + '</summary>' + (g
+            ? '<ol>' + g.s.map(function (x) { return '<li>' + E.esc(x) + '</li>'; }).join('') + '</ol><p class="guide-w"><b>Watch out:</b> ' + E.esc(g.w) + '</p>'
+            : '<p class="muted small">No step-by-step guide for this one: its drawing needs an account to open.</p>' + (m ? '<p><b>' + E.esc(m.n) + ':</b> ' + E.esc(m.tip) + '</p>' : '')) + '</details>';
+        }).join('');
+    }, function () {
+      if (box.getAttribute('data-for') !== sig) return;
+      box.removeAttribute('data-for'); box.innerHTML = '<p class="muted small">The build guides didn\'t load. Reload the page to try again.</p>';
+    });
+  };
   E.method = function (k) { var m = (CAT.methods || {})[k]; return m ? { n: m[0], tip: m[1] } : null; };
   /* Parts to review q with, best first: built the same way, near its level, never opened, and not on today's or a later
      calendar day. A part you did over three weeks ago is a last resort. 'close' means one's main method is the other's

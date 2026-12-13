@@ -583,6 +583,12 @@ body.is-tourn .item-foot { display: none; }
 .tsheet { border-color: color-mix(in srgb, var(--amb) 45%, transparent); }
 .tsheet .stats.mini { grid-template-columns: repeat(3, 1fr); }
 .tsheet-t select { font: inherit; font-size: .8rem; max-width: 100%; }
+.guides h2 { margin-bottom: 4px; }
+.guide { border-top: 1px dashed var(--dash); padding: 9px 0; }
+.guide summary { cursor: pointer; font-weight: 600; }
+.guide ol { margin: 8px 0; padding-left: 1.4em; }
+.guide li { padding: 2px 0; }
+.guide-w { margin: 8px 0 2px; padding: 8px 11px; border-radius: 10px; background: var(--warn-soft); font-size: .92rem; }
 .pt-full { color: var(--good); }
 .pt-part { color: var(--warn); }
 .pt-zero { color: var(--bad); }

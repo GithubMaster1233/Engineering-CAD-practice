@@ -19,6 +19,7 @@ a novice to state level in 52 numbered days of about 2–3 hours each, with:
 - **Accuracy log:** Analytics lists every finished test with its first-try accuracy and how each part went.
 - **ELO rating:** your rating moves with your first ranked attempt at each question. It shows your weakest
   categories and runs a spaced-repetition Review Lab that reviews each miss with a different part built the same way (labels in `_build/methods.py`).
+- When a block is finished, its page shows the fastest way to build each part (written in `_build/guides.txt`, loaded from `data/guides.js`). Guides for tournament parts describe features and leave out nearly all sizes.
 - **CAD Academy:** 37 short lessons with step-by-step Onshape instructions, practice questions and a quiz.
   Together they cover every technique used in the calendar's tests.
 - **Claude tutor:** optional. It needs your own Anthropic API key, which stays in your browser.

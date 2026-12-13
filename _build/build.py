@@ -13,6 +13,7 @@ import fitz  # PyMuPDF
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from methods import METHODS, part_methods
+from guides import part_guides
 from content import DRAWINGS, MM, EXTRA, SPEED, PEL, PEL_DATA, PEL_GUIDE, PDIFF, ACADEMY, LESSON_TESTS, RESOURCES
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1478,6 +1479,7 @@ The <b>{E(T['event'])}</b> drawings are here:</p><ul class="plain src-list">{src
       <div class="timer-msg" id="timer-msg" role="status"></div>
     </div>
     <div class="card tsheet" id="tsheet" hidden></div>
+    <div class="card guides" id="guides" hidden></div>
     <div class="card answers">
       <div class="answers-head"><h2>Check your answers</h2>
         <label class="tol">Tolerance <select id="tol">
@@ -1617,6 +1619,7 @@ def write_pages():
       <div class="run-btns"><button class="pill pill-ghost" data-run="prev">&larr; Previous</button><button class="pill pill-ghost" data-run="flag" id="run-flag">⚑ Mark for review</button>
       <button class="pill pill-ghost" data-run="skip">Skip &rarr;</button></div></div>
     <div class="card" id="run-results" hidden></div>
+    <div class="card guides" id="guides" hidden></div>
   </aside>
 </div></main>"""
     open(os.path.join(ROOT, "run.html"), "w", encoding="utf8").write(shell("Session · Engineering CAD", run_body, 0, page="run"))
@@ -1813,6 +1816,11 @@ def build():
     open(os.path.join(ROOT, "data", "days.js"), "w", encoding="utf8").write("window.ECAD_DAYS = " + json.dumps(data) + ";\n")
     cat = build_catalog(days)
     open(os.path.join(ROOT, "data", "catalog.js"), "w", encoding="utf8").write("window.ECAD_CAT = " + json.dumps(cat, separators=(",", ":")) + ";\n")
+    # Kept out of catalog.js so a page only loads the guides once a block is finished.
+    guides, ids = part_guides(), {q["id"] for q in cat["q"]}
+    assert not set(guides) - ids, f"guides for parts that don't exist: {sorted(set(guides) - ids)}"
+    if ids - set(guides): print("no build guide yet (add it to _build/guides.txt):", ", ".join(sorted(ids - set(guides))))
+    open(os.path.join(ROOT, "data", "guides.js"), "w", encoding="utf8").write("window.ECAD_GUIDES = " + json.dumps(guides, ensure_ascii=False, separators=(",", ":")) + ";\n")
     for i, D in enumerate(days):
         write_day(D, days[i - 1] if i else None, days[i + 1] if i + 1 < len(days) else None)
         for B in D["blocks"]:

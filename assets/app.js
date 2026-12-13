@@ -702,6 +702,7 @@
         msg.textContent = st.attempts.length ? 'Ready for another attempt.' : 'Press Start modeling when you have Onshape open.';
       } else paintProgress();
       renderAttempts(); renderSheet(); tick();
+      if (window.ECAD) window.ECAD.showGuides($('#guides'), s === 'done' ? S.items.map(function (it) { return it.qid; }) : []);
     }
 
     function renderAttempts() {

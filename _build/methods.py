@@ -69,7 +69,7 @@ gull: link, link revolve, link pipe
 rsoi: flange revolve, flange revolve, bent, revolve, revolve
 mvso: block, block, block loft, revolve
 lasso: bent, linear block, loft block, shell bent, bent, linear bent
-mit: sweep, plate, plate, revolve, shell, sweep
+mit: sweep, revolve circ, plate, revolve, shell, sweep
 pel_bitset: revolve, revolve, revolve, revolve, revolve
 pel_caster: mount bent, revolve circ
 pel_monitor: block, revolve linear, plate, pipe link

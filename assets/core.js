@@ -116,16 +116,88 @@
   }
   E.api = api;
 
+  /* Drawing packets (pdf/tests/<test>.pdf). The tournaments' PDFs aren't published with the site, so a hosted copy looks
+     for them in this browser instead: you add your own files once and they stay in this browser (IndexedDB), never uploaded. */
+  var PK = { urls: {}, looked: {} };
+  function pkDb() {
+    return PK.db || (PK.db = new Promise(function (ok, no) {
+      var r = indexedDB.open('ecad-packets', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('pdf'); };
+      r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); };
+    }));
+  }
+  function pkDo(mode, fn) {
+    return pkDb().then(function (db) {
+      return new Promise(function (ok, no) {
+        var t = db.transaction('pdf', mode), q = fn(t.objectStore('pdf'));
+        t.oncomplete = function () { ok(q && q.result); }; t.onerror = t.onabort = function () { no(t.error); };
+      });
+    });
+  }
+  function pkName(src) { var m = /pdf\/tests\/([\w-]+)\.pdf/.exec(src || ''); return m ? m[1] : null; }
+  E.packet = {
+    name: pkName,
+    /* The address that shows a packet: the site's own file, else your saved copy, else null. Keeps any #page=… part. */
+    find: function (src) {
+      var base = src.split('#')[0], hash = src.slice(base.length), n = pkName(src);
+      if (!n || !/^https?:$/.test(location.protocol)) return Promise.resolve(src);
+      if (!PK.looked[n]) PK.looked[n] = fetch(base, { method: 'HEAD' }).then(function (r) { return r.status !== 404; }, function () { return true; }).then(function (there) {
+        if (there) return base;
+        return pkDo('readonly', function (s) { return s.get(n); }).then(function (f) { return f ? URL.createObjectURL(new Blob([f], { type: 'application/pdf' })) : null; }, function () { return null; });
+      });
+      return PK.looked[n].then(function (u) { return u ? u + hash : null; });
+    },
+    /* Save PDFs from your computer. A file named like a packet (pel_caster.pdf) goes to that test; a single file with any other name goes to `as`. */
+    save: function (files, as) {
+      files = [].slice.call(files || []).filter(function (f) { return /\.pdf$/i.test(f.name); });
+      var known = {}; Object.keys(E.tests).forEach(function (k) { known[k] = 1; });
+      E.all.forEach(function (q) { var n = q.view && pkName(q.view.pdf); if (n) known[n] = 1; });
+      var put = [];
+      files.forEach(function (f) {
+        var n = f.name.replace(/\.pdf$/i, '').replace(/ \(\d+\)$/, '');
+        if (known[n]) put.push([n, f]); else if (files.length === 1 && as) put.push([as, f]);
+      });
+      if (!put.length) return Promise.resolve([]);
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+      return pkDo('readwrite', function (s) { put.forEach(function (p) { s.put(p[1], p[0]); }); }).then(function () {
+        put.forEach(function (p) { delete PK.looked[p[0]]; });
+        return put.map(function (p) { return p[0]; });
+      });
+    },
+    /* The "add your PDFs" box shown where a packet is missing. done(names) runs after saving. */
+    box: function (as, done) {
+      var d = document.createElement('div'); d.className = 'pk-box';
+      d.innerHTML = '<p><b>Show the PDF here:</b> add your drawing PDFs once and every test page on this site will show them.</p>' +
+        '<label class="pill pill-lav">📂 Add my drawing PDFs<input type="file" accept="application/pdf,.pdf" multiple hidden></label>' +
+        '<p class="muted small">In the window that opens, go to <b>Engineering CAD → pdf → tests</b>, press <b>Ctrl + A</b> to select them all, then <b>Open</b>. They are saved in this browser only; nothing is uploaded.</p><p class="small pk-msg" role="status"></p>';
+      var inp = d.querySelector('input'), msg = d.querySelector('.pk-msg');
+      inp.addEventListener('change', function () {
+        msg.textContent = 'Saving…';
+        E.packet.save(inp.files, as).then(function (names) {
+          inp.value = '';
+          msg.textContent = !names.length ? 'None of those files match a test on this site. Pick the PDFs in the pdf → tests folder.'
+            : 'Saved ' + names.length + ' PDF' + (names.length > 1 ? 's' : '') + '.' + (as && names.indexOf(as) < 0 ? ' This test\'s file (' + as + '.pdf) wasn\'t one of them.' : '');
+          if (names.length) { if (E.packet.relink) E.packet.relink(); if (done) done(names); }
+        }, function () { msg.textContent = 'This browser couldn\'t save the files (private window or not enough space).'; });
+      });
+      return d;
+    }
+  };
+
   /* A hosted copy (e.g. on Vercel) has no tournament PDF packets: point links to a missing packet at the Test
      Exchange instead of a 404. Only links into pdf/tests/ are checked, once per file. */
   (function () {
     if (!/^https?:$/.test(location.protocol) || typeof fetch !== 'function') return;
-    var links = [].slice.call(document.querySelectorAll('a[href*="pdf/tests/"]')), seen = {};
-    links.forEach(function (a) {
-      var u = a.getAttribute('href');
-      if (!(u in seen)) seen[u] = fetch(u, { method: 'HEAD' }).then(function (r) { return r.status !== 404; }).catch(function () { return true; });
-      seen[u].then(function (ok) {
-        if (ok) return;
+    var links = [].slice.call(document.querySelectorAll('a[href*="pdf/tests/"]')).map(function (a) { return { a: a, u: a.getAttribute('href'), html: a.innerHTML }; });
+    E.packet.relink = function () { links.forEach(point); };   // again after PDFs are added
+    links.forEach(point);
+    function point(L) {
+      var a = L.a, u = L.u;
+      E.packet.find(u).then(function (at) {
+        if (at) {
+          if (at !== u) { if (a.innerHTML !== L.html) a.innerHTML = L.html; a.removeAttribute('title'); a.setAttribute('href', at); a.setAttribute('target', '_blank'); }
+          return;
+        }
         var to = a.getAttribute('data-online'), what = a.getAttribute('data-online-title') || 'Science Olympiad Test Exchange';
         if (!to || to === 'none') {   // nothing public to point at: say so instead of linking a search page
           a.removeAttribute('href'); a.removeAttribute('target');
@@ -138,7 +210,7 @@
         if (b) b.textContent = 'Drawings ↗'; else a.textContent = 'Drawings: ' + what + ' ↗';
         if (sub) sub.textContent = what + '. ' + (a.getAttribute('data-online-note') || '');
       });
-    });
+    }
   })();
   function hs(s) { var h = 5381, i = s.length; while (i) h = (h * 33) ^ s.charCodeAt(--i); return (h >>> 0).toString(36) + '.' + s.length; }
   /* What gets uploaded: every live key, minus the API key inside the settings. */

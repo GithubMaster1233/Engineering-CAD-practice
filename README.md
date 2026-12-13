@@ -111,6 +111,9 @@ where to save it:
 Tests that live in Onshape can show a packet too: save the assembly and part drawings as one PDF at
 `_build/src/pk_<test id>.pdf` (for example `pk_mason.pdf`) and rebuild. Without it, the page links to each drawing in Onshape.
 
+On a hosted copy, **Add my drawing PDFs** on any test page saves the PDFs from your own `pdf/tests/` folder in that
+browser (IndexedDB), and every page shows them from then on. Nothing is uploaded.
+
 Practice Exam Library tests, Weekday Weekend, Model Mania and the Onshape speed challenge are linked from
 their original sites, not copied.
 

@@ -264,6 +264,8 @@ ol.attempts li { margin: .25em 0; font-family: var(--mono); }
 .ptab.on { background: var(--lav); color: #1a1a1a; border: 1px solid #1a1a1a; }
 .ptab.done::before { content: '✓ '; color: var(--good); }
 .ptab.on.done::before { color: #1a1a1a; }
+.pk-box { margin: 14px 0 18px; padding: 14px 16px; border: 1px dashed var(--dash); border-radius: var(--r); }
+.pk-box p { margin: 6px 0; } .pk-box .pk-msg:empty { display: none; }
 .lp-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .lp-btns + p.small { margin-top: 20px; }
 .linkpanel { height: 100%; display: grid; place-items: center; padding: 24px; }

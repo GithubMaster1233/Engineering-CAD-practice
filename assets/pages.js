@@ -375,13 +375,11 @@
     };
 
     // A test that lives in Onshape shows its drawing packet when this copy has the PDF, and its Onshape links when it doesn't.
-    var packets = {};
-    function hasPacket(src) {
-      if (!src || !/^https?:$/.test(location.protocol)) return false;
-      if (!(src in packets)) {
-        packets[src] = false;
-        fetch(UP + src, { method: 'HEAD' }).then(function (r) { if (r.ok) { packets[src] = true; $('#run-view').removeAttribute('data-q'); view(); } }).catch(function () {});
-      }
+    var packets = {};      // packet path -> where it can be opened (a path, or a copy saved in this browser); null when missing
+    function lookFor(src) { X.packet.find(UP + src).then(function (at) { packets[src] = at; $('#run-view').removeAttribute('data-q'); view(); }); }
+    function packetAt(src) {
+      if (!src || !/^https?:$/.test(location.protocol)) return src && UP + src;
+      if (!(src in packets)) { packets[src] = undefined; lookFor(src); }
       return packets[src];
     }
     function view() {
@@ -390,15 +388,18 @@
       var inner = '';
       if (q.tid) {
         var T = X.tests[q.tid]; links = T.links.slice();
-        if (T.view.m === 'pdf') { inner = '<iframe class="pdf" src="' + UP + T.view.src + '#view=FitH&pagemode=none" title="Drawings"></iframe>'; links.unshift(['Drawings packet (PDF)', UP + T.view.src]); }
+        var pk = T.view.m === 'pdf' ? T.view.src : T.view.pdf, at = packetAt(pk);
+        if (at) { inner = '<iframe class="pdf" src="' + at + '#view=FitH&pagemode=none" title="Drawings"></iframe>'; links.unshift(['Drawings packet (PDF)', at]); }
         else if (T.view.m === 'embed') inner = '<iframe class="embed" src="' + T.view.src + '" title="Drawings"></iframe>';
-        else if (hasPacket(T.view.pdf)) { inner = '<iframe class="pdf" src="' + UP + T.view.pdf + '#view=FitH&pagemode=none" title="Drawings"></iframe>'; links.unshift(['Drawings packet (PDF)', UP + T.view.pdf]); }
-        else inner = '<div class="linkpanel"><div class="lp-box"><div class="hand kicker">' + (T.lib ? 'Practice Exam Library' : 'Onshape test') + '</div><h2>' + esc(T.n) + '</h2><p class="muted">The drawings live in the Onshape document.</p><div class="lp-btns">' +
+        else inner = '<div class="linkpanel"><div class="lp-box"><div class="hand kicker">' + (T.lib ? 'Practice Exam Library' : T.view.m === 'pdf' ? 'Tournament test' : 'Onshape test') + '</div><h2>' + esc(T.n) + '</h2>' + (T.view.m === 'pdf' ? '' : '<p class="muted">The drawings live in the Onshape document.</p>') + '<div class="lp-btns">' +
           T.links.map(function (l, i) { return '<a class="pill ' + (i ? 'pill-ghost' : 'pill-lav') + '" href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + ' ↗</a>'; }).join('') + '</div></div></div>';
         inner += '<details class="setup-float"><summary>Setup for this test</summary><ol>' + T.setup.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol></details>';
       } else {
         links = q.links;
-        if (q.view.m === 'frame') inner = '<iframe class="embed" src="' + esc(q.view.src) + '" title="Drawing"></iframe>';
+        var fs = q.view.pdf || '', fh = fs.indexOf('#'), fb = fh < 0 ? fs : fs.slice(0, fh);
+        if (X.packet.name(fs)) { pk = fb; at = packetAt(pk); links = links.filter(function (l) { return at || !X.packet.name(l[1]); }).map(function (l) { return X.packet.name(l[1]) ? [l[0], at + fs.slice(fb.length)] : l; }); }
+        if (pk && at) inner = '<iframe class="pdf" src="' + esc(at + fs.slice(fb.length)) + '" title="Drawing"></iframe>';
+        else if (!pk && q.view.m === 'frame') inner = '<iframe class="embed" src="' + esc(q.view.src) + '" title="Drawing"></iframe>';
         else if (q.view.m === 'img') inner = '<div class="imgview"><img src="' + esc(q.view.src) + '" alt="Drawing for ' + esc(q.n) + '"></div>';
         else inner = '<div class="linkpanel"><div class="lp-box"><div class="hand kicker">' + esc(X.SRC[q.src]) + '</div><h2>' + esc(q.n) + '</h2><p class="muted">This drawing opens in its own tab.</p><div class="lp-btns">' +
           q.links.map(function (l, i) { return '<a class="pill ' + (i ? 'pill-ghost' : 'pill-lav') + '" href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + ' ↗</a>'; }).join('') + '</div></div></div>';
@@ -408,6 +409,8 @@
         box.innerHTML = veil ? '<div class="veil"><div class="veil-box"><div class="hand kicker">' + (R.status === 'paused' ? 'Paused' : 'Ready?') + '</div><p>' +
           (R.status === 'paused' ? 'The drawings are hidden while the clock is stopped.' : 'The drawings stay hidden until you start.') + '</p><button class="pill pill-lav pill-big" data-run="start">' + (R.status === 'paused' ? 'Resume' : 'Start') + '</button>' +
           (R.status === 'idle' ? '<button class="linkbtn" data-run="peek">Peek without starting</button>' : '') + '</div></div>' : inner;
+        var lp = !veil && pk && packets[pk] === null && $('.linkpanel h2', box);
+        if (lp) lp.parentNode.insertBefore(X.packet.box(X.packet.name(pk), function () { lookFor(pk); }), lp.nextSibling);
       }
       $('#run-links').innerHTML = links.map(function (l) { return '<a href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a>'; }).join('');
     }

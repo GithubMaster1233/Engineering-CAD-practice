@@ -1385,7 +1385,8 @@ def write_session(D, B):
             links.insert(0, ("Open the PDF in a new tab", f"{up}pdf/tests/{T['id']}.pdf"))
     cfg = dict(id=B["id"], title=heading, target=B["target"], limit=limit, team=(T["limit"] if B["kind"] != "practice" else None), items=items, viewer=viewer, kind=B["kind"], day=D["n"])
     def online(u):      # a hosted copy without the packet sends this link to the public source instead (core.js)
-        if "pdf/tests/" not in u or B["kind"] == "practice": return ""
+        if "pdf/tests/" not in u: return ""
+        if B["kind"] == "practice": return online_attrs(next(p for p in B["parts"] if purl(p, up) == u))
         o = TESTS[B["test"]]["online"][0]
         return f' data-online="{E(o[1])}" data-online-title="{E(o[0])}"'
     link_html = "".join(f'<a href="{E(u)}" target="_blank" rel="noopener"{online(u)}>{E(l)}</a>' for l, u in links)
@@ -1398,7 +1399,7 @@ def write_session(D, B):
         # The packet shows here when this copy has it; app.js swaps in the links when it doesn't.
         frame = f"""<iframe id="pdf" class="pdf" title="Test drawings" data-src="{up}pdf/tests/{T['id']}.pdf#view=FitH&pagemode=none"></iframe>
 <div class="linkpanel" id="missingpane" hidden><div class="lp-box"><div class="hand kicker">Onshape test</div>
-<h2>This test lives in Onshape</h2><p class="muted">The drawings are tabs inside the Onshape document. Open it in a new browser tab (copy it first, see the day's setup checklist) and keep this page open for the clock and the answer checker.</p>
+<h2>{E(T['name'])} drawings</h2><p class="muted">The drawings are tabs inside the Onshape document. Open it in a new browser tab (copy it first, see the day's setup checklist) and keep this page open for the clock and the answer checker.</p>
 <div class="lp-btns">{big}</div>{each}</div></div>"""
     elif viewer["mode"] == "wdwe":
         tabs = "".join(f'<button class="ptab" data-part="{p["id"]}" data-url="{E(p["url"])}" data-frame="{1 if p["frame"] else 0}" data-video="{E(p.get("video") or "")}"{online_attrs(p["id"])}>{E(PARTS[p["id"]]["label"].split(" · ")[0].replace("Model Mania ", "MM "))} · {E(p["name"])}</button>'
@@ -1744,7 +1745,7 @@ def build_catalog(days):
             X = next(x for x in EXTRA if x["id"] == k); sk = X["skills"]; why = X["why"]; cf = X["conf"]; view = dict(m="links")
             links = [[X["linktext"], P["url"]]]
         elif P["src"] == "tp":
-            T = EXCL_T[P["tid"]]; sk = T["skills"]; cf = 0.5; view = dict(m="links")
+            T = EXCL_T[P["tid"]]; sk = T["skills"]; cf = 0.5; view = dict(m="links", pdf=P["url"])
             why = f"One part from {T['event']}, practiced on its own: {EXCLUDED[P['tid']]}"
             links = [["Drawing (this part's page of the test PDF)", P["url"]]] + ([[P["online"][0], P["online"][1]]] if P.get("online") else [])
         else:

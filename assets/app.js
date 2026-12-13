@@ -575,12 +575,14 @@
             (vid ? '<a class="pill pill-ghost" href="' + vid + '" target="_blank" rel="noopener">Solution video ↗</a>' : '');
         }
       }
-      if (framed && iframe.getAttribute('src') !== url) iframe.setAttribute('src', url);
+      var packet = framed && ECAD.packet.name(url);
+      if (framed && !packet && iframe.getAttribute('src') !== url) iframe.setAttribute('src', url);
       // A part from a tournament packet: a hosted copy has no packets, so offer the public source instead.
       var on = b.getAttribute('data-online');
-      if (framed && on && lpane && /^https?:$/.test(location.protocol) && /pdf\/tests\//.test(url)) {
-        fetch(url.split('#')[0], { method: 'HEAD' }).then(function (r) {
-          if (r.status !== 404 || !b.classList.contains('on')) return;
+      if (packet) {
+        ECAD.packet.find(url).then(function (at) {
+          if (!b.classList.contains('on')) return;
+          if (at || !lpane) { if (iframe.getAttribute('src') !== (at || url)) iframe.setAttribute('src', at || url); return; }
           iframe.hidden = true; lpane.hidden = false;
           $('#lp-title').textContent = b.textContent;
           var note = b.getAttribute('data-online-note') || '';
@@ -588,7 +590,8 @@
             ? '<p class="muted">These drawings aren\'t posted anywhere public, so this online copy can\'t show them. Use the copy your team has.</p>'
             : '<a class="pill pill-lav" href="' + ECAD.esc(on) + '" target="_blank" rel="noopener">' +
               ECAD.esc(b.getAttribute('data-online-title') || 'Drawings') + ' ↗</a>' + (note ? '<p class="muted small">' + ECAD.esc(note) + '</p>' : '');
-        }).catch(function () {});
+          $('#lp-btns').appendChild(ECAD.packet.box(packet, function (names) { if (names.indexOf(packet) >= 0 && b.classList.contains('on')) showTab(b); }));
+        });
       }
       st.tab = b.getAttribute('data-part'); persist();
     }
@@ -606,17 +609,20 @@
         if (!iframe.getAttribute('src')) showTab(tabs.filter(function (t) { return t.getAttribute('data-part') === st.tab; })[0] || tabs[0]);
       } else if (!iframe.getAttribute('src')) {
         var ds = iframe.getAttribute('data-src'), miss = $('#missingpane');
-        iframe.setAttribute('src', ds);
-        // A public copy of this project has no tournament PDFs: say how to add one instead of a blank frame.
-        if (miss && /^https?:$/.test(location.protocol)) fetch(ds.split('#')[0], { method: 'HEAD' }).then(function (r) {
-          if (r.status === 404) { iframe.hidden = true; miss.hidden = false; }
-        }).catch(function () {});
-        var pick = $('#pdf-pick');
-        if (pick) pick.addEventListener('change', function () {
-          var f = pick.files && pick.files[0]; if (!f) return;
-          iframe.setAttribute('src', URL.createObjectURL(f) + '#view=FitH&pagemode=none');
-          iframe.hidden = false; if (miss) miss.hidden = true;
-        });
+        var packet = ECAD.packet.name(ds);
+        if (!packet || !miss) { iframe.setAttribute('src', ds); return; }
+        // A public copy of this project has no tournament PDFs: show the ones saved in this browser, or say how to add them.
+        var show = function () {
+          ECAD.packet.find(ds).then(function (at) {
+            iframe.hidden = !at; miss.hidden = !!at;
+            if (at) { if (iframe.getAttribute('src') !== at) iframe.setAttribute('src', at); return; }
+            if ($('.pk-box', miss)) return;
+            var old = $('#pdf-pick'), lb = old && old.closest('label');      // the older one-file button: this box replaces it
+            if (lb) { var pp = lb.parentNode.previousElementSibling; if (pp) pp.hidden = true; lb.hidden = true; }
+            var h = $('h2', miss); h.parentNode.insertBefore(ECAD.packet.box(packet, show), h.nextSibling);
+          });
+        };
+        show();
       }
     }
     tabs.forEach(function (t) {

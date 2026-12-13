@@ -14,7 +14,7 @@
   var ROOT = me ? me.replace(/assets\/cloud\.js(\?.*)?$/, '') : '';
 
   function load() { try { return JSON.parse(localStorage.getItem(SS)) || null; } catch (e) { return null; } }
-  function save(s) { if (s) localStorage.setItem(SS, JSON.stringify(s)); else localStorage.removeItem(SS); }
+  function save(s) { if (s) localStorage.setItem(SS, JSON.stringify(s)); else { localStorage.removeItem(SS); localStorage.removeItem('cadcloud-links'); } }
   function nowS() { return Date.now() / 1000; }
   function fromToken(t, user) {
     return { access_token: t.access_token, refresh_token: t.refresh_token,
@@ -141,17 +141,8 @@
           return session().then(function (s) { return { ok: true, server: 'ecad', cloud: true, signedIn: !!s }; },
             function () { return { ok: true, server: 'ecad', cloud: true, signedIn: !!load(), offline: true }; });
 
-        case 'POST register': {
-          var em = email(b.email || b.username), prof = profile(b);
-          checkPw(b.password);
-          return req('POST', '/auth/v1/signup', { email: em, password: b.password, data: prof }).then(function (t) {
-            if (!t.access_token) {
-              var e = err(202, 'Almost done: we emailed a confirmation link to ' + em + '. Open it (check spam too) to finish; you\'ll be signed in automatically.');
-              e.confirm = true; throw e;
-            }
-            save(fromToken(t)); return { user: pub(t.user) };
-          });
-        }
+        case 'POST register':                              // sign-ups are closed (also turned off in Supabase)
+          throw err(403, 'New accounts are closed on this site.');
         case 'POST login':
           return req('POST', '/auth/v1/token?grant_type=password', { email: email(b.email || b.username), password: String(b.password || '') })
             .then(function (t) { save(fromToken(t)); return { user: pub(t.user) }; });
@@ -200,8 +191,48 @@
     });
   }
 
+  /* Drawing PDFs: a private storage bucket (supabase/drawings.sql) that only the site's accounts can read. A page asks
+     for a link to each PDF it shows; the links stop working after a few hours. */
+  var UK = 'cadcloud-links', LIFE = 6 * 3600, waiting = null;
+  function links() { try { return JSON.parse(localStorage.getItem(UK)) || {}; } catch (e) { return {}; } }
+  function link(name) {                                      // -> address, or null when this visitor can't have it
+    var s = load(); if (!s || !s.user) return Promise.resolve(null);
+    var c = links(), h = c.who === s.user.id && c.urls && c.urls[name];
+    if (h && h[1] - 1800 > nowS()) return Promise.resolve(h[0]);
+    if (!waiting) {                                          // everything a page asks for at once goes in one request
+      var names = [], p = new Promise(function (ok) { setTimeout(ok, 30); }).then(function () {
+        waiting = null;
+        return authed('POST', '/storage/v1/object/sign/packets', { expiresIn: LIFE, paths: names.map(function (n) { return n + '.pdf'; }) });
+      }).then(function (rows) {
+        var got = {}, k = links(), me = (load() || {}).user; if (!me) return got;
+        if (k.who !== me.id) k = { who: me.id, urls: {} };
+        (Array.isArray(rows) ? rows : []).forEach(function (r) {
+          var u = r.signedURL || r.signedUrl; if (!u || r.error) return;
+          var n = String(r.path).replace(/\.pdf$/, ''); got[n] = BASE + '/storage/v1' + u; k.urls[n] = [got[n], nowS() + LIFE];
+        });
+        try { localStorage.setItem(UK, JSON.stringify(k)); } catch (e) {}
+        return got;
+      });
+      waiting = { names: names, p: p };
+    }
+    if (waiting.names.indexOf(name) < 0) waiting.names.push(name);
+    return waiting.p.then(function (got) { return got[name] || null; }, function () { return null; });
+  }
+
   window.ECAD_CLOUD = {
     call: call,
+    packets: {
+      link: link,
+      signedIn: function () { return !!load(); },
+      mayUpload: function () { return authed('POST', '/rest/v1/rpc/can_upload_packets', {}).then(function (x) { return x === true; }); },
+      upload: function (name, blob) {                        // used by _build/upload.html only
+        return session().then(function (s) {
+          if (!s) throw err(401, 'Not signed in.');
+          return fetch(BASE + '/storage/v1/object/packets/' + name + '.pdf', { method: 'POST', body: blob,
+            headers: { apikey: KEY, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/pdf', 'x-upsert': 'true', 'cache-control': 'max-age=86400' } });
+        }).then(function (r) { if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw err(r.status, nice(j, r.status)); }); });
+      }
+    },
     recovering: function () { return localStorage.getItem(REC) === '1' && !!load(); },
     flash: function () { var m = sessionStorage.getItem(MSG); sessionStorage.removeItem(MSG); return m; }
   };

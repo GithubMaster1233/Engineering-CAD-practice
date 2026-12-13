@@ -590,7 +590,7 @@
             ? '<p class="muted">These drawings aren\'t posted anywhere public, so this online copy can\'t show them. Use the copy your team has.</p>'
             : '<a class="pill pill-lav" href="' + ECAD.esc(on) + '" target="_blank" rel="noopener">' +
               ECAD.esc(b.getAttribute('data-online-title') || 'Drawings') + ' ↗</a>' + (note ? '<p class="muted small">' + ECAD.esc(note) + '</p>' : '');
-          $('#lp-btns').appendChild(ECAD.packet.box(packet, function (names) { if (names.indexOf(packet) >= 0 && b.classList.contains('on')) showTab(b); }));
+          $('#lp-btns').appendChild(ECAD.packet.box());
         });
       }
       st.tab = b.getAttribute('data-part'); persist();
@@ -611,18 +611,13 @@
         var ds = iframe.getAttribute('data-src'), miss = $('#missingpane');
         var packet = ECAD.packet.name(ds);
         if (!packet || !miss) { iframe.setAttribute('src', ds); return; }
-        // A public copy of this project has no tournament PDFs: show the ones saved in this browser, or say how to add them.
-        var show = function () {
-          ECAD.packet.find(ds).then(function (at) {
-            iframe.hidden = !at; miss.hidden = !!at;
-            if (at) { if (iframe.getAttribute('src') !== at) iframe.setAttribute('src', at); return; }
-            if ($('.pk-box', miss)) return;
-            var old = $('#pdf-pick'), lb = old && old.closest('label');      // the older one-file button: this box replaces it
-            if (lb) { var pp = lb.parentNode.previousElementSibling; if (pp) pp.hidden = true; lb.hidden = true; }
-            var h = $('h2', miss); h.parentNode.insertBefore(ECAD.packet.box(packet, show), h.nextSibling);
-          });
-        };
-        show();
+        // The hosted site shows the PDF to signed-in accounts; everyone else gets the Sign in box and the source links.
+        ECAD.packet.find(ds).then(function (at) {
+          iframe.hidden = !at; miss.hidden = !!at;
+          if (at) { if (iframe.getAttribute('src') !== at) iframe.setAttribute('src', at); return; }
+          if ($('.pk-box', miss)) return;
+          var h = $('h2', miss); h.parentNode.insertBefore(ECAD.packet.box(), h.nextSibling);
+        });
       }
     }
     tabs.forEach(function (t) {
@@ -757,20 +752,13 @@
     });
     paint();
 
-    // No drawings in this copy: offer to add them on the start screen, before the clock (or a ranked attempt) starts.
+    // No drawings for this visitor: say so on the start screen, before the clock (or a ranked attempt) starts.
     (function () {
       var vb = veil && $('.veil-box', veil), want = tabs.map(function (t) { return t.getAttribute('data-url'); });
       if (iframe && iframe.getAttribute('data-src')) want.push(iframe.getAttribute('data-src'));
       want = want.filter(function (u) { return ECAD.packet.name(u); });
       if (!vb || !want.length) return;
-      function check(box) {
-        Promise.all(want.map(ECAD.packet.find)).then(function (at) {
-          var gone = want.filter(function (u, i) { return !at[i]; })[0];
-          if (!gone) { if (box) box.innerHTML = '<p role="status"><b>✓ Drawings ready.</b> They show here when you start.</p>'; return; }
-          if (!box) vb.appendChild(box = ECAD.packet.box(ECAD.packet.name(gone), function () { check(box); }));
-        });
-      }
-      check(null);
+      Promise.all(want.map(ECAD.packet.find)).then(function (at) { if (at.some(function (u) { return !u; })) vb.appendChild(ECAD.packet.box()); });
     })();
   }
 

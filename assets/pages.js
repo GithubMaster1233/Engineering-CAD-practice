@@ -205,8 +205,8 @@
     if (rated.length) $('#recent').innerHTML = '<ul class="plain">' + rated.map(function (e) {
       return '<li><span class="elo-d ' + (e.dR >= 0 ? 'up' : 'down') + '">' + sign(e.dR) + '</span> ' + esc(qName(e.q)) + ' <span class="muted">· ' + (e.ok ? 'solved' : 'missed') + '</span></li>'; }).join('') + '</ul>';
     $('#qa-lib').textContent = X.all.length + ' questions';
-    if (!acc) $('#banner').innerHTML += '<div class="note banner"><b>Create your account</b> to put your name on your progress and set your competition date and goal. ' +
-      'Anything you have already done here is kept. <a href="account.html">Create account →</a></div>';
+    if (!acc) $('#banner').innerHTML += '<div class="note banner"><b>Sign in</b> to save your progress to your account and see the drawing PDFs. ' +
+      'Anything you have already done here is kept. <a href="account.html">Sign in →</a></div>';
   }
 
   /* =====================================================================  practice builder + library */
@@ -375,7 +375,7 @@
     };
 
     // A test that lives in Onshape shows its drawing packet when this copy has the PDF, and its Onshape links when it doesn't.
-    var packets = {};      // packet path -> where it can be opened (a path, or a copy saved in this browser); null when missing
+    var packets = {};      // packet path -> where it can be opened (the site's own file, or a private link); null when missing
     function lookFor(src) { X.packet.find(UP + src).then(function (at) { packets[src] = at; $('#run-view').removeAttribute('data-q'); view(); }); }
     function packetAt(src) {
       if (!src || !/^https?:$/.test(location.protocol)) return src && UP + src;
@@ -410,7 +410,7 @@
           (R.status === 'paused' ? 'The drawings are hidden while the clock is stopped.' : 'The drawings stay hidden until you start.') + '</p><button class="pill pill-lav pill-big" data-run="start">' + (R.status === 'paused' ? 'Resume' : 'Start') + '</button>' +
           (R.status === 'idle' ? '<button class="linkbtn" data-run="peek">Peek without starting</button>' : '') + '</div></div>' : inner;
         var lp = pk && packets[pk] === null && $(veil ? '.veil-box' : '.linkpanel h2', box);
-        if (lp) { var pb = X.packet.box(X.packet.name(pk), function () { lookFor(pk); }); if (veil) lp.appendChild(pb); else lp.parentNode.insertBefore(pb, lp.nextSibling); }
+        if (lp) { var pb = X.packet.box(); if (veil) lp.appendChild(pb); else lp.parentNode.insertBefore(pb, lp.nextSibling); }
       }
       $('#run-links').innerHTML = links.map(function (l) { return '<a href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a>'; }).join('');
     }
@@ -835,7 +835,7 @@
     el.innerHTML = '<div class="two"><section class="card"><h2>Profile</h2>' +
       (acc ? '<p>' + avatar(acc) + ' <b>' + esc(acc.name) + '</b>' + (acc.team ? ' · ' + esc(acc.team) : '') + '</p>' : '<p>No account yet.</p>') +
       '<p class="small">Competition date: <b>' + (S.compDate ? new Date(S.compDate + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' }) : 'not set') + '</b> · Target ELO: <b>' + S.targetElo + '</b> (' + X.rank(S.targetElo) + ')</p>' +
-      '<p><a class="pill pill-ghost sm" href="account.html">' + (acc ? 'Edit on the Account page' : 'Create your account') + '</a></p>' +
+      '<p><a class="pill pill-ghost sm" href="account.html">' + (acc ? 'Edit on the Account page' : 'Sign in') + '</a></p>' +
       '<p class="muted small">Your calendar is 52 numbered days of about 2–3 hours each. Start any time; the next day opens when you finish the one before. Every setting on this page belongs to the account that is signed in.</p></section>' +
       '<section class="card"><h2>Practice defaults</h2>' + field('mode', 'Default mode', 'select', [['ranked', 'Ranked'], ['practice', 'Practice']]) +
       field('timed', 'Timed by default', 'check') + field('paceAdjust', 'Adjust calendar targets to my pace', 'check') + paceNote() + field('count', 'Default number of questions', 'number', ' min="1" max="40"') +
@@ -1009,12 +1009,13 @@
           (cloud ? '<p class="small"><button class="linkbtn" type="button" data-srv="forgot">Forgot your password?</button></p>' : '') +
           (!u && work ? '<label class="chk small"><input type="checkbox" name="merge" checked><span>Add ' + carry + ' (' + work + ' recorded answers and blocks) to this account</span></label>' : '') +
           '<p class="form-msg small"></p><div class="row-btns"><button class="pill pill-lav" type="submit">Sign in</button></div></form></section>' +
+          // Sign-ups are closed on the hosted site; a copy run from server.py can still make its own accounts.
+          (cloud ? '<section class="card"><h2>New accounts are closed</h2><p class="small">Only the accounts that already exist can sign in. You can still use the calendar, practice and Academy without one; progress then stays in this browser, and the drawing PDFs stay hidden.</p></section></div>' :
           '<section class="card"><h2>Create an account</h2>' +
           (!u && work ? '<p class="small">Your new account starts with ' + carry + ' (' + work + ' recorded answers and blocks).</p>' : '<p class="small">You start at ' + X.START_R + ' ELO on Day 1.</p>') +
-          form(null, false, (cloud ? inp('Email <b class="req">*</b>', 'type="email" name="username" required autocomplete="username" autocapitalize="none" spellcheck="false"')
-            : inp('Username <b class="req">*</b>', 'name="username" required pattern="[a-zA-Z0-9_.\\-]{3,24}" title="3-24 letters, numbers, dot, dash or underscore" autocomplete="username" autocapitalize="none" spellcheck="false"')) +
+          form(null, false, inp('Username <b class="req">*</b>', 'name="username" required pattern="[a-zA-Z0-9_.\\-]{3,24}" title="3-24 letters, numbers, dot, dash or underscore" autocomplete="username" autocapitalize="none" spellcheck="false"') +
             inp('Password <b class="req">*</b> <span class="muted">(8+ characters)</span>', 'type="password" name="password" required minlength="8" autocomplete="new-password"') +
-            inp('Password again <b class="req">*</b>', 'type="password" name="again" required minlength="8" autocomplete="new-password"'), 'reg-form') + '</section></div>';
+            inp('Password again <b class="req">*</b>', 'type="password" name="again" required minlength="8" autocomplete="new-password"'), 'reg-form') + '</section></div>');
         if (locals.length) out += '<p class="muted small">This browser also has ' + locals.length + ' browser-only profile' + (locals.length > 1 ? 's' : '') + ' (' + locals.map(function (x) { return esc(x.p.name); }).join(', ') + '). Sign in to add ' + (locals.length > 1 ? 'them' : 'it') + ' to an account.</p>';
       }
       if (cloud) out += '<section class="card"><h2>How accounts work here</h2><ul class="tri small">' +

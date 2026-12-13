@@ -71,7 +71,7 @@ regenerated pages and push: Vercel redeploys on every push.
 ## Online accounts (Supabase)
 
 On Vercel there is no `server.py`, so out of the box profiles live in each browser. With a free
-[Supabase](https://supabase.com) project, people sign up with an email and password instead, and their progress
+[Supabase](https://supabase.com) project, people sign in with an email and password instead, and their progress
 is saved online: it follows them to any device and survives clearing the browser.
 
 1. Create a free account at supabase.com and a **New project** (any name; pick a region near you; save the
@@ -83,12 +83,11 @@ is saved online: it follows them to any device and survives clearing the browser
 4. **Project Settings → API** (or the **Connect** button): copy the **Project URL** and the **publishable**
    (or `anon` public) key into [`assets/cloud-config.js`](assets/cloud-config.js). Never use the secret /
    `service_role` key: the site doesn't need it, and it would give anyone full access.
-5. Commit and push. Vercel redeploys, and the Account page now offers **Sign in** and **Create an account**.
+5. Commit and push. Vercel redeploys, and the Account page now offers **Sign in**.
+6. Accounts are made in Supabase, not on the site: **Authentication → Users → Add user**. Turn off
+   **Allow new users to sign up** under **Authentication → Sign In / Providers**.
 
 Good to know:
-- New accounts get a confirmation email first (Supabase's default). Supabase's built-in email sender only sends a
-  few emails an hour, which is plenty for a team. To skip confirmation, turn off **Confirm email** under
-  **Authentication → Sign In / Providers → Email**.
 - Free projects pause after about a week with no visitors. Nothing is lost: open the project on supabase.com and
   click **Restore**.
 - Run locally with `python server.py`, the site keeps using `server.py` accounts; Supabase is used everywhere
@@ -111,8 +110,11 @@ where to save it:
 Tests that live in Onshape can show a packet too: save the assembly and part drawings as one PDF at
 `_build/src/pk_<test id>.pdf` (for example `pk_mason.pdf`) and rebuild. Without it, the page links to each drawing in Onshape.
 
-On a hosted copy, **Add my drawing PDFs** on any test page saves the PDFs from your own `pdf/tests/` folder in that
-browser (IndexedDB), and every page shows them from then on. Nothing is uploaded.
+**PDFs on the hosted site.** [`supabase/drawings.sql`](supabase/drawings.sql) creates a private storage bucket that only
+the accounts existing when it runs can read. While one of them is signed in, every test page shows its PDF through a link
+that expires after a few hours; everyone else sees a **Sign in** button and the public source links. To fill the bucket,
+set `uploader = true` for your row in `packet_access` (SQL Editor), serve this folder with
+`python -m http.server 8792 --bind 127.0.0.1`, sign in there, open `_build/upload.html`, then set it back to `false`.
 
 Practice Exam Library tests, Weekday Weekend, Model Mania and the Onshape speed challenge are linked from
 their original sites, not copied.

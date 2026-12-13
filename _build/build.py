@@ -1188,7 +1188,7 @@ def shell(title, body, depth, extra_head="", page="", cur=None):
   <button class="icon-btn nav-btn" aria-label="Show or hide the menu" data-act="nav">&#9776;</button>
   <a class="brand" href="{up}index.html" aria-label="Engineering CAD home"><span class="mk lav"><span class="brand-full">Engineering CAD</span><span class="brand-short">ECAD</span></span></a>
   <div class="topbar-right">
-    <a class="acct-pill" id="top-acct" href="{up}account.html" title="Your account"><span class="acct-av">+</span><span class="acct-name">Create account</span></a>
+    <a class="acct-pill" id="top-acct" href="{up}account.html" title="Your account"><span class="acct-av">+</span><span class="acct-name">Sign in</span></a>
     <a class="pill pill-ghost elo-pill" id="top-elo" href="{up}analytics.html" title="Overall rating">ELO —</a>
     <a class="pill pill-lav" id="top-today" href="{up}index.html">Today &rarr;</a>
     <button class="icon-btn" aria-label="Toggle dark mode" data-act="theme">&#9681;</button>
@@ -1416,10 +1416,9 @@ def write_session(D, B):
             extra = "".join(f'<a class="pill pill-ghost" href="{E(u)}" target="_blank" rel="noopener">{E(l)} ↗</a>' for l, u, r in T["links"] if r == "start")
             srcs = "".join(f'<li><a class="pill pill-lav sm" href="{E(u)}" target="_blank" rel="noopener">{E(l)} ↗</a> <span class="muted small">{E(n)}</span></li>' for l, u, n in T["online"])
             frame += f"""<div class="linkpanel" id="missingpane" hidden><div class="lp-box"><div class="hand kicker">Drawings not included</div>
-<h2>Get this test's drawings</h2><p class="muted">Tournament drawing packets belong to the tournaments that wrote them, so this online copy doesn't include them.
+<h2>Get this test's drawings</h2><p class="muted">Tournament drawing packets belong to the tournaments that wrote them, so they aren't public here.
 The <b>{E(T['event'])}</b> drawings are here:</p><ul class="plain src-list">{srcs}</ul>
-<p class="muted small">Downloaded a PDF? Open it right here (it stays on your computer, nothing is uploaded):</p>
-<div class="lp-btns"><label class="pill pill-ghost">📂 Open the PDF you downloaded<input type="file" id="pdf-pick" accept="application/pdf,.pdf" hidden></label>{extra}</div>
+<div class="lp-btns">{extra}</div>
 <p class="muted small">Running your own copy of this project? Save it in <code>_build/src/</code> as {', '.join(f'<code>{n}.pdf</code>' for n in need)} and rebuild with <code>python _build/build.py</code> to have it built in.</p></div></div>"""
     conv = ""
     if B["kind"] == "practice" and any(PARTS[p]["src"] == "wd" for p in B["parts"]):

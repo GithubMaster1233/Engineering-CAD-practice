@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Upload drawing PDFs</title>
+<style>body{font:16px system-ui;max-width:640px;margin:40px auto;padding:0 16px}li.bad{color:#b00}button{font:inherit;padding:8px 14px}</style></head>
+<body><h1>Upload drawing PDFs</h1>
+<p>Copies this computer's <code>pdf/tests/*.pdf</code> into the private Supabase bucket. Local use only: serve the project folder with
+<code>python -m http.server 8792 --bind 127.0.0.1</code>, sign in on <a href="../account.html">the Account page</a>, then come back here.</p>
+<p id="who">Checking…</p><button id="go" disabled>Upload all</button><p id="sum"></p><ol id="log"></ol>
+<script src="../assets/cloud-config.js"></script><script src="../assets/cloud.js"></script>
+<script>
+(async function () {
+  var C = window.ECAD_CLOUD, $ = function (i) { return document.getElementById(i); };
+  var skip = ['boom.pdf'];                                   // not on the site any more
+  var dir = await (await fetch('../pdf/tests/')).text();
+  var files = [...dir.matchAll(/href="([\w-]+\.pdf)"/g)].map(function (m) { return m[1]; }).filter(function (f) { return skip.indexOf(f) < 0; });
+  var st = await C.call('GET', 'status'), ok = st.signedIn && await C.packets.mayUpload().catch(function () { return false; });
+  $('who').textContent = !st.signedIn ? 'Not signed in.' : ok ? files.length + ' PDFs ready to upload.' : 'This account is not marked as the uploader.';
+  $('go').disabled = !ok;
+  $('go').onclick = async function () {
+    $('go').disabled = true; $('log').innerHTML = ''; var good = 0;
+    for (var f of files) {
+      var li = document.createElement('li'); li.textContent = f + ' …'; $('log').appendChild(li);
+      try {
+        await C.packets.upload(f.replace(/\.pdf$/, ''), await (await fetch('../pdf/tests/' + f)).blob());
+        good++; li.textContent = f + ' ✓';
+      } catch (e) { li.className = 'bad'; li.textContent = f + ': ' + e.message; }
+    }
+    $('sum').textContent = 'Uploaded ' + good + ' of ' + files.length + '.'; $('go').disabled = false;
+  };
+})();
+</script></body></html>

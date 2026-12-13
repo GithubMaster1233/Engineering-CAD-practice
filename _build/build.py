@@ -614,6 +614,7 @@ EXCLUDED = {
     "boyce": "Same clamp as the library's Horizontal Toggle Clamp test, which runs as a full test with its provided parts.",
     "purdue": "Same test as Nail Clipper (purdue26), which runs with keys.",
     "whaleso": "The test document is private, so the parts can't be seen at all.",
+    "boom": "The drawings are incomplete: no washer drawing, and the swivel adapter has no lengths.",
     "cu": "The drawings aren't published anywhere public (not on the Test Exchange or soinc.org), so the online site can't show them.",
     # Too easy (level under 2.5 after re-rating): two to four blocky parts with a handful of features. Not worth a day.
     "oakbox": "Too easy: a shelled box and a lid.",

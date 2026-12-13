@@ -396,7 +396,7 @@
   };
   E.keyText = function (q) {
     var k = E.keyOf(q);
-    if (k == null) return q.how === 'wdwe' ? 'checked on the part page' : q.how === 'video' ? 'in the solution video' : q.how === 'model' ? 'in the answer-key model' : 'no key (self-check)';
+    if (k == null) return q.how === 'video' ? 'in the solution video' : q.how === 'model' ? 'in the answer-key model' : 'no key (self-check)';
     return (Array.isArray(k) ? k.map(E.sig).join(', ') : E.sig(k)) + ' ' + q.u;
   };
   /* q needs ck ('vol'|'mass'|'com'), u, key (or override); returns {ok, cls, html, type} */
@@ -407,12 +407,17 @@
       var v = E.nums(raw[0]);
       if (!v.length) return { ok: false, empty: true, html: 'Type a number first.' };
       var ug = v[0] * (F[unit] || F[q.u]), kg = key * F[q.u], err = (ug - kg) / kg;
+      if (q.atol) {       // Weekday Weekend parts: the part page's own tolerance (grams or pounds), plus the rounding of what was typed
+        var dec = /\.(\d+)/.exec(String(raw[0]).replace(/,/g, '')), step = 0.5 * Math.pow(10, -(dec ? dec[1].length : 0)) * (F[unit] || F[q.u]) / kg;
+        tl = q.atol / key + Math.min(step, 0.006) + 1e-9;
+      }
       if (Math.abs(err) <= tl) return { ok: true, html: '✓ Correct, within ' + (Math.round(Math.abs(err) * 1e5) / 1e3) + '% of the key.' };
-      var pct = (err > 0 ? '+' : '') + (Math.round(err * 1e4) / 100) + '%', ratio = ug / kg, hint = '', type = '';
+      var pct = (err > 0 ? '+' : '') + (Math.abs(err) < 5e-4 ? E.sig(err * 100) : Math.round(err * 1e4) / 100) + '%', ratio = ug / kg, hint = '', type = '';
       (vol ? [[16387.064, 'mm³ vs in³ (25.4³)'], [1000, 'cm³ vs mm³'], [16.387064, 'in³ vs cm³'], [46656, 'yards vs inches (36³)'], [1e6, 'm³ vs cm³'], [1e9, 'm³ vs mm³']]
         : [[453.59237, 'lb vs g'], [28.349523125, 'oz vs g'], [16, 'lb vs oz'], [1000, 'kg vs g'], [46656, 'yards vs inches (36³)'], [16387.064, 'mm vs in (25.4³)'], [16.387064, 'in³ vs cm³']]).forEach(function (p) {
         if (!hint && (Math.abs(ratio / p[0] - 1) < 0.03 || Math.abs(ratio * p[0] - 1) < 0.03)) { hint = ' Off by a factor of ~' + p[0] + ': looks like a units mix-up (' + p[1] + ').'; type = 'units'; }
       });
+      if (q.atol && Math.abs(err) < 0.005) { hint = ' Very close: type every decimal Onshape shows. If it still misses, look for one small wrong dimension or fillet.'; type = err > 0 ? 'heavy' : 'light'; }
       if (!hint && Math.abs(err) > 0.25) { hint = vol ? ' A big miss. Check the overall size and the document units first.' : ' A big miss. Check the material first, then the overall size.'; type = 'big'; }
       else if (!hint) {
         type = err > 0 ? 'heavy' : 'light';

@@ -238,10 +238,10 @@
           }).join('') + sel
         : '<input inputmode="decimal" autocomplete="off" data-i="0" placeholder="' + word + '">' + sel;
       var action = it.kind === 'manual'
-        ? '<button class="btn btn-sm btn-ghost" data-do="manual">' + (it.wdwe ? 'Site says correct ✓' : it.video ? 'Matches the video ✓' : it.model ? 'Matches answer model ✓' : 'Done, matches drawing ✓') + '</button>'
+        ? '<button class="btn btn-sm btn-ghost" data-do="manual">' + (it.video ? 'Matches the video ✓' : it.model ? 'Matches answer model ✓' : 'Done, matches drawing ✓') + '</button>'
         : '<button class="btn btn-sm" data-do="check">Check</button>';
       var badge = it.kind === 'manual'
-        ? '<span class="tag tag-self">' + (it.wdwe ? 'checked on the part page' : it.video ? 'compare with the video' : it.model ? 'compare in Onshape' : 'self-check') + '</span>'
+        ? '<span class="tag tag-self">' + (it.video ? 'compare with the video' : it.model ? 'compare in Onshape' : 'self-check') + '</span>'
         : '<span class="tag tag-key">' + (isCom ? 'center of mass' : word) + ' keyed</span>';
       var el = document.createElement('div');
       el.className = 'item'; el.setAttribute('data-id', it.id);
@@ -249,10 +249,9 @@
       el.innerHTML = '<div class="item-head"><div><div class="item-label">' + it.label + '</div><div class="item-sub">' + it.sub + (Q ? ' · ' + window.ECAD.badge(Q) : '') + '</div></div>' + badge + '</div>' +
         '<div class="item-row' + (isCom ? ' com' : '') + '">' + inputs + action + '</div>' +
         '<div class="item-msg" role="status"></div>' +
-        (it.kind === 'manual' ? '<div class="item-foot muted small">' + (it.wdwe ? 'Enter your mass in the answer box on the part page (left). When it says correct, press the button. You can also note your mass here.'
-          : it.video ? 'Type your mass, then check it against the <a href="' + it.video + '" target="_blank" rel="noopener">solution video</a> (the answer is near the end).'
+        (it.kind === 'manual' ? '<div class="item-foot muted small">' + (it.video ? 'Type your mass, then check it against the <a href="' + it.video + '" target="_blank" rel="noopener">solution video</a> (the answer is near the end).'
           : isCom ? 'Type your COM to save it (optional).' : 'Type your ' + word + ' to save it (optional).') + '</div>'
-          : '<div class="item-foot"><button class="linkbtn small" data-do="reveal">Show answer</button></div>');
+          : '<div class="item-foot' + (it.wdwe ? ' muted small">Type your mass here, not on the part page. Use every decimal Onshape shows. · ' : '">') + '<button class="linkbtn small" data-do="reveal">Show answer</button></div>');
       wrap.appendChild(el);
 
       var s0 = st.items[it.id];
@@ -318,16 +317,16 @@
         markOk(el, s);
         setMsg(el, 'good', '✓ Marked done at ' + fmt(s.at) + '.');
         maybeFinish();
-        if (it.wdwe) nextTab(it.id);
         return;
       }
-      var X = window.ECAD, qq = { ck: it.kind, u: it.unit, key: it.key, tol: it.tol, id: it.qid || '' };
+      var X = window.ECAD, qq = { ck: it.kind, u: it.unit, key: it.key, tol: it.tol, atol: it.atol, id: it.qid || '' };
       var res = X.check(qq, raw, unit, tol());
       if (res.empty) { setMsg(el, 'bad', res.html); return; }
       if (res.ok) {
         s.ok = true; s.at = elapsedOf(st); persist(); markOk(el, s);
         setMsg(el, 'good', res.html + ' Split: ' + fmt(s.at));
         maybeFinish();
+        if (it.wdwe) nextTab(it.id);
       } else {
         s.ok = false; s.tries = (s.tries || 0) + 1; persist();
         setMsg(el, 'bad', res.html);
@@ -636,7 +635,7 @@
 
     var help = $('#answers-help');
     if (help) help.innerHTML = S.kind === 'practice'
-      ? 'Weekday Weekend parts have an answer box on their own page (±0.5 g); Model Mania and Onshape parts are checked against their solution video. Mark each part here when it matches. The clock stops when every part is marked.'
+      ? 'Weekday Weekend parts: type your mass here and press Check. Model Mania and Onshape parts are checked against their solution video; mark those when they match. The clock stops when every part is done.'
       : S.items.some(function (it) { return it.kind !== 'manual'; })
         ? 'Type values exactly as Onshape shows them (any unit). Keyed items are checked automatically. When every item is correct, the clock stops.'
         : 'This test has no numeric key. Compare each part with the answer model (or the drawing) and mark it done. The clock stops when every item is marked.';

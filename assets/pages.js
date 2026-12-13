@@ -344,7 +344,7 @@
       var id = b.getAttribute('data-more'), tr = b.closest('tr'), nx = tr.nextElementSibling;
       if (nx && nx.classList.contains('more-row')) { nx.remove(); return; }
       var q = X.q(id);
-      var check = q.ck !== 'manual' ? 'numeric key (checked by this site)' : { model: 'compare with the answer-key model', self: 'self-check against the drawing', wdwe: 'checked on the Weekday Weekend page', video: 'compare with the solution video' }[q.how];
+      var check = q.ck !== 'manual' ? 'numeric key (checked by this site)' : { model: 'compare with the answer-key model', self: 'self-check against the drawing', video: 'compare with the solution video' }[q.how];
       var row = document.createElement('tr'); row.className = 'more-row';
       row.innerHTML = '<td colspan="5"><div class="qmore"><p><b>Why ' + X.tier(q) + ':</b> ' + esc(q.why) + '</p><p><b>Skills:</b> ' + q.sk.map(esc).join(' · ') + '</p>' +
         '<p class="small muted">Classification confidence ' + Math.round(q.cf * 100) + '%' + (q.cf < 0.5 ? ' (an estimate; it firms up as you answer)' : '') + ' · expected ' + q.ex + ' min for a strong modeler · answer: ' + check +
@@ -428,15 +428,15 @@
       var inputs = isCom ? ['X', 'Y', 'Z'].map(function (a, i) { return '<label class="ax"><span>' + a + '</span><input inputmode="decimal" data-i="' + i + '" value="' + esc((s.vals || [])[i] || '') + '"></label>'; }).join('') + sel
         : '<input inputmode="decimal" data-i="0" placeholder="' + word + '" value="' + esc((s.vals || [])[0] || '') + '">' + sel;
       var settled = s.ok || s.gave, keyed = q.ck !== 'manual';
-      var how = { model: 'Compare with the answer-key model in Onshape.', self: 'No key: check every dimension against the drawing.', wdwe: 'Type your mass into the answer box on the part page (left). When it says correct, press the button.', video: 'Check your mass against the solution video (the answer is near the end).' };
+      var how = { model: 'Compare with the answer-key model in Onshape.', self: 'No key: check every dimension against the drawing.', video: 'Check your mass against the solution video (the answer is near the end).' };
       var actions = settled ? (nextOpen() >= 0 ? '<button class="btn btn-sm" data-run="next">Next question →</button>' : '<button class="btn btn-sm" data-run="finish">Finish session</button>') : keyed
         ? '<button class="btn btn-sm" data-run="check">Submit answer</button>'
-        : '<button class="btn btn-sm btn-ghost" data-run="manual">' + (q.how === 'wdwe' ? 'Site says correct ✓' : q.how === 'video' ? 'Matches the video ✓' : q.how === 'model' ? 'Matches answer model ✓' : 'Done, matches drawing ✓') + '</button>';
+        : '<button class="btn btn-sm btn-ghost" data-run="manual">' + (q.how === 'video' ? 'Matches the video ✓' : q.how === 'model' ? 'Matches answer model ✓' : 'Done, matches drawing ✓') + '</button>';
       $('#run-q').innerHTML = '<div class="item' + (s.ok ? ' ok' : '') + '"><div class="item-head"><div><div class="item-label">' +
         (R.cur + 1) + '. ' + esc(X.qTitle(q)) + '</div><div class="item-sub">' + esc(X.srcLabel(q)) + ' · material ' + esc(q.mat) + ' · ' + X.badge(q) + '</div></div></div>' +
         '<div class="item-row' + (isCom ? ' com' : '') + '">' + inputs + actions + '</div>' +
         '<div class="item-msg ' + (s.msgCls || '') + '">' + (s.msg || '') + '</div>' +
-        '<div class="item-foot small muted">' + (keyed ? 'Type the value as Onshape shows it, any unit.' : how[q.how]) +
+        '<div class="item-foot small muted">' + (keyed ? (q.atol ? 'Type your mass here, not on the part page. Use every decimal Onshape shows.' : 'Type the value as Onshape shows it, any unit.') : how[q.how]) +
         (settled ? '' : ' · <button class="linkbtn small" data-run="gave">I couldn\'t get it</button>' + (keyed ? ' · <button class="linkbtn small" data-run="reveal">Show answer</button>' : '')) +
         (s.a ? ' · <span class="tag tag-self">Claude level ' + s.a + ' (−' + Math.round(X.DED[s.a] * 100) + '%)</span>' : '') +
         (R.timed ? ' · target ' + Math.round((R.tg[q.id] || 0) / 60000) + ' min' : '') + '</div></div>';

@@ -600,6 +600,8 @@ WDWE = [
  ("057","Keyed Alignment",4,1472,4),("058","Angled Lever",4,2640,2),("059","Cam Shaft",7,1491,2),("060","Pipe Junction",3,817,4),
  ("061","Sorting Base",5,1453,17),("062","Hobby Box",2,489,9),("063","Compressor Fan",6,1418,2),("064","Extra Life 2026",3,0,0),
 ]
+# [mass, unit, tolerance] from each part page's own checker, so this site gives the same verdict (read 2026-12-12)
+WD_CHECK = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "wdwe_checks.json"), encoding="utf8"))
 WD = {w[0]: dict(id=w[0], name=w[1], diff=w[2], url=f"https://weekdayweekend.net/workshops/{w[0]}.html",
                  board=f"https://weekdayweekend.net/leaderboard/{w[0]}leaderboard.html",
                  expert=(w[3] / 60 if w[4] >= 5 else w[2] * 5.0)) for w in WDWE}   # minutes; thin leaderboards -> 5 min per level
@@ -1106,8 +1108,16 @@ def part_sub(P):
             + (f" · {P['onshape']}" if P.get("onshape") else ""))
 
 def items_for_practice(B):
-    return [dict(id=p, qid="p:" + p, label=PARTS[p]["label"], sub=f"Target {B['ptargets'][p]} min · " + part_sub(PARTS[p]),
-                 kind="manual", record="mass", unit="g", wdwe=PARTS[p]["how"] == "wdwe", video=PARTS[p].get("video")) for p in B["parts"]]
+    out = []
+    for p in B["parts"]:
+        it = dict(id=p, qid="p:" + p, label=PARTS[p]["label"], sub=f"Target {B['ptargets'][p]} min · " + part_sub(PARTS[p]))
+        if PARTS[p]["src"] == "wd":
+            m, u, tol = WD_CHECK[p]
+            it.update(kind="mass", unit=u, key=b64(m), atol=tol, wdwe=True)
+        else:
+            it.update(kind="manual", record="mass", unit="g", video=PARTS[p].get("video"))
+        out.append(it)
+    return out
 
 # ---------------------------------------------------------------- html shell
 VER = str(int(dt.datetime.now().timestamp()))
@@ -1288,7 +1298,7 @@ def block_html(D, B, up):
         srcs = {PARTS[p]["src"] for p in B["parts"]}
         notes = []
         if "wd" in srcs:
-            notes.append("<b>Weekday Weekend</b> parts check themselves: press the page's <i>Start Timer</i> to reveal the drawing, type your mass into its answer box (material density <b>1020 kg/m³</b>; the session has a volume → mass converter) and press <i>Site says correct</i> when it accepts it.")
+            notes.append("<b>Weekday Weekend</b> parts are checked right here: press the page's <i>Start Timer</i> to reveal the drawing, model the part (material density <b>1020 kg/m³</b>; the session has a volume → mass converter), then type your mass here and press <i>Check</i>.")
         if "mm" in srcs or "os" in srcs:
             notes.append("<b>Model Mania</b> and the <b>Onshape challenge</b> have no checker. Model from the drawing, assign the material from the title block, then compare your mass with the solution video (it reads the answer near the end) and press <i>Matches the video</i>.")
         return f"""<section class="card block">{head}
@@ -1750,9 +1760,10 @@ def build_catalog(days):
         else:
             sk = SPEED["skills"]; why = SPEED["why"]; cf = SPEED["conf"]; view = dict(m="links")
             links = [["Onshape document", P["url"]], ["Solution video", P["video"]]]
+        ck = WD_CHECK[k] if P["src"] == "wd" else None
         Q.append(dict(id="p:" + k, n=P["label"], src=P["src"], tid=None, lv=round(P["level"], 2), cf=cf, why=why, sk=sk, cat=cats_for(" ".join(sk) + " " + why, "part", P["level"]),
-                      ex=round(P["expert"], 1), ck="manual", rec="mass", u="g", key=None, tol=None, mat=P.get("mat") or ("1020 kg/m³" if P["src"] == "wd" else "per drawing"),
-                      how=P["how"], view=view, links=links, at=where.get("p:" + k)))
+                      ex=round(P["expert"], 1), ck="mass" if ck else "manual", rec="mass", u=ck[1] if ck else "g", key=b64(ck[0]) if ck else None, tol=None, **(dict(atol=ck[2]) if ck else {}), mat=P.get("mat") or ("1020 kg/m³" if P["src"] == "wd" else "per drawing"),
+                      how="key" if ck else P["how"], view=view, links=links, at=where.get("p:" + k)))
     for q in Q:
         if not q["tol"]: del q["tol"]
         if not q["key"]: del q["key"]

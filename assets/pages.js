@@ -440,7 +440,7 @@
         ? '<button class="btn btn-sm" data-run="check">Submit answer</button>'
         : '<button class="btn btn-sm btn-ghost" data-run="manual">' + (q.how === 'video' ? 'Matches the video ✓' : q.how === 'model' ? 'Matches answer model ✓' : 'Done, matches drawing ✓') + '</button>';
       $('#run-q').innerHTML = '<div class="item' + (s.ok ? ' ok' : '') + '"><div class="item-head"><div><div class="item-label">' +
-        (R.cur + 1) + '. ' + esc(X.qTitle(q)) + '</div><div class="item-sub">' + esc(X.srcLabel(q)) + ' · material ' + esc(q.mat) + ' · ' + X.badge(q) + '</div>' + ((R.rf || {})[q.id] ? '<div class="item-sub">Reviews your miss on ' + R.rf[q.id].map(function (k) { return '<b>' + esc(qName(k)) + '</b>'; }).join(' and ') + (q.mt ? ': same method, new part' : '') + '</div>' : '') + '</div></div>' +
+        (R.cur + 1) + '. ' + esc(X.qTitle(q)) + '</div><div class="item-sub">' + esc(X.srcLabel(q)) + ' · material ' + esc(q.mat) + ' · ' + X.badge(q) + '</div>' + (q.nt ? '<div class="item-sub"><b>' + esc(q.nt) + '</b></div>' : '') + ((R.rf || {})[q.id] ? '<div class="item-sub">Reviews your miss on ' + R.rf[q.id].map(function (k) { return '<b>' + esc(qName(k)) + '</b>'; }).join(' and ') + (q.mt ? ': same method, new part' : '') + '</div>' : '') + '</div></div>' +
         '<div class="item-row' + (isCom ? ' com' : '') + '">' + inputs + actions + '</div>' +
         '<div class="item-msg ' + (s.msgCls || '') + '">' + (s.msg || '') + '</div>' +
         '<div class="item-foot small muted">' + (keyed ? (q.atol ? 'Type your mass here, not on the part page. Use every decimal Onshape shows.' : 'Type the value as Onshape shows it, any unit.') : how[q.how]) +

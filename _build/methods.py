@@ -59,6 +59,7 @@ hh26: revolve shell, shell block
 nv: revolve, loft revolve, revolve
 jordan: circ sweep, plate block, revolve circ, revolve, revolve circ
 usc: shell block, revolve circ, revolve, sweep revolve, block loft, block
+newtrier: block, revolve shell, loft plate, block
 nv26: bent sweep, revolve block, block, revolve
 carmel: loft shell, sweep revolve, plate, revolve sweep, block, plate block, revolve, loft revolve
 uc: linear shell, plate

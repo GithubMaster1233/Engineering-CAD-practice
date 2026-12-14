@@ -246,7 +246,7 @@
       var el = document.createElement('div');
       el.className = 'item'; el.setAttribute('data-id', it.id);
       var Q = window.ECAD && it.qid ? window.ECAD.q(it.qid) : null;
-      el.innerHTML = '<div class="item-head"><div><div class="item-label">' + it.label + '</div><div class="item-sub">' + it.sub + (Q ? ' · ' + window.ECAD.badge(Q) : '') + '</div></div>' + badge + '</div>' +
+      el.innerHTML = '<div class="item-head"><div><div class="item-label">' + it.label + '</div><div class="item-sub">' + it.sub + (Q ? ' · ' + window.ECAD.badge(Q) : '') + '</div>' + (it.note ? '<div class="item-sub"><b>' + it.note + '</b></div>' : '') + '</div>' + badge + '</div>' +
         '<div class="item-row' + (isCom ? ' com' : '') + '">' + inputs + action + '</div>' +
         '<div class="item-msg" role="status"></div>' +
         (it.kind === 'manual' ? '<div class="item-foot muted small">' + (it.video ? 'Type your mass, then check it against the <a href="' + it.video + '" target="_blank" rel="noopener">solution video</a> (the answer is near the end).'

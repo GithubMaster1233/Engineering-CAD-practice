@@ -400,6 +400,27 @@ TESTS = {
    tips=["Do the seal and the slider first (small, quick parts), then the lid, then the handle.",
          "Rubber Seal is silicone rubber; the other three are polypropylene.",
          "The tiny sizes (0.35, 0.50, 0.65 mm) are only in the detail views: read them there, don't eyeball."]),
+ "newtrier": dict(
+   name="Dining Set", event="New Trier Tryouts · Oct 2026", units="inches", limit=50, level=4.0, expert=30, kind="test", conf=0.4,
+   viewer=dict(mode="pdf", pages=[("newtrier", k) for k in (1, 2, 3, 4, 0)]),
+   why=("Four pieces of furniture (an armchair, a hollow spline stool, a table and a rounded chair) placed seven times around a provided wall outlet. "
+        "The parts are big and quick except the stool, which is one spline shelled to a thin wall. The assembly is the real test: the main view "
+        "looks up from below, and every distance is measured from the outlet's corner."),
+   parts=[dict(name="Armchair (key: Kid Chair)", mat="ABS", key=(4182.519416, "in³")),
+          dict(name="Stool (key: Modern Chair)", mat="300 Series Stainless Steel", key=(102.105123, "in³")),
+          dict(name="Table", mat="Poplar", key=(5055.744834, "in³")),
+          dict(name="Rounded Chair (key: Toad Chair)", mat="Cork", key=(8541.817994, "in³"),
+               note="Not on the drawing: the back is 30 in wide and the front arc is R12.")],
+   asm=dict(key=dict(com=(-26.282568, 30.208496, 3.751708), unit="in"),
+            note="Two armchairs, two stools, two rounded chairs, one table and the provided wall outlet, which stays where it is. Not on the drawing: the floor is 10 in below the outlet's top edge (the origin)."),
+   links=[("Starting document (provided wall outlet)", od("f04ea2223f9e0cd697278cd9", "6636e66b27244a468b2eff33", "afa3262c07c28edcf13a8514"), "start")],
+   setup=["Open the starting document and <b>Make a copy</b>. The wall outlet is already in <b>Assembly 1</b> with its corner on the origin: don't move it.",
+          "Make one new part studio per part, in inches, and set each material.",
+          "The packet leaves out three sizes. The rounded chair is <b>30 in wide at the back</b> and its front arc is <b>R12</b>. In the assembly, the floor is <b>10 in below the origin</b> (the outlet's top edge). These were measured from the drawing lines; the first two reproduce the key's volume."],
+   skills=["A spline revolve shelled to 0.1 in", "Loft or draft for tapered square legs", "A ball-shaped cut centered outside the face", "Reading a bottom view", "Placing repeated parts from one origin"],
+   tips=["Every part of the stool is hollow, even the ring and the four bars, and the bottom is open.",
+         "The assembly's main view is from <b>below</b> (you can see the table's feet), so down on the page is +Y.",
+         "The keys come from the tryout's own score sheet. This site checked the table, the stool and the rounded chair against the drawings."]),
  "carmel": dict(
    name="Bathroom Sink", event="Carmel HS Tryouts 2026–27", units="inches", limit=50, level=3.9, expert=30, kind="test",
    viewer=dict(mode="links"),
@@ -670,6 +691,8 @@ ONLINE = {
     "utinv27": [("Science Olympiad Test Exchange", _TX + "gubdTa5MP8E", _ACCT)],
     "nv26": [("Blank test document (Onshape, public)", "https://cad.onshape.com/documents/0b4ca13d322fdde4afcdc5ce/v/30291d907a36ed6af79c5abf/e/8d9fe30e50b160773357b4f7",
               "The drawings aren't posted anywhere public yet: use the copy your team got from the tournament.")],
+    "newtrier": [("Starting document (Onshape, public)", "https://cad.onshape.com/documents/f04ea2223f9e0cd697278cd9/w/6636e66b27244a468b2eff33/e/afa3262c07c28edcf13a8514",
+              "It has the provided outlet, not the drawings. Those are in your team Drive: New Trier Tryouts, Engineering CAD.")],
     "hh26": [("Official practice-test folder (soinc.org)", "https://drive.google.com/drive/folders/1DCvS_Oe2Dfotwx17n-HaEdW22Wvzx_ov", "ECAD_Drawings_HH26 is the packet.")],
     "nv": [("Official practice-test folder (soinc.org)", "https://drive.google.com/drive/folders/1igXUivZxOnfg_iX_nN0N2-HxKxk6Ev8t", "The test, three part drawings and the assembly drawing. Skip the KEY file until you finish.")],
     "lasso": [("Drawing tabs in the answer-key document", od("e85938311a59fe9511e9f3cd", "83db23298d67d1347b805bd4", "d472a9d372888f07ce2407c9"),
@@ -1068,6 +1091,8 @@ def vol_key(tid, T, p):
     fix = DENS["parts"].get(f"{tid}:{p['name']}")
     if fix is not None:
         return fix / MM3_PER[vol_unit(T)]
+    if p["key"][1] in MM3_PER:                  # the official key is already a volume
+        return p["key"][0] * MM3_PER[p["key"][1]] / MM3_PER[vol_unit(T)]
     rho = DENS["materials"].get(p["mat"])
     if rho is None:
         raise SystemExit(f"{tid}: {p['name']} is made of {p['mat']!r}, which has no density in _build/densities.json")
@@ -1083,6 +1108,7 @@ def items_for_test(tid):
     lu = "mm" if T["units"].startswith("milli") else "in"
     for i, p in enumerate(T["parts"]):
         it = dict(id=f"p{i}", qid=f"t:{tid}:p{i}", label=p["name"], sub="Material: " + p["mat"])
+        if p.get("note"): it["note"] = p["note"]   # a size the packet leaves out: shown while modeling
         v = vol_key(tid, T, p) if (p.get("key") or f"{tid}:{p['name']}" in DENS["parts"]) else None
         if v is not None:
             it.update(kind="vol", unit=vol_unit(T), key=b64(float(f"{v:.6g}")))
@@ -1740,7 +1766,7 @@ def build_catalog(days):
             q = dict(id=it["qid"], n=it["label"], src="lib" if T.get("lib") else "tourn", tid=tid, lv=round(lv, 2), cf=conf0 if it["id"].startswith("p") else round(conf0 - 0.05, 2),
                      why=why, sk=sk, cat=cats_for((it["label"] + " " + pnote[i]) if it["id"].startswith("p") and pnote[i] else " ".join(sk) + " " + why,
                                   ck if ck != "manual" else ("com" if it.get("record") == "com" else "part"), lv),
-                     ex=round(ex, 1), ck=ck, rec=it.get("record"), u=it["unit"], key=it.get("key"), tol=it.get("tol"), mat=it["sub"].replace("Material: ", ""),
+                     ex=round(ex, 1), ck=ck, rec=it.get("record"), u=it["unit"], key=it.get("key"), tol=it.get("tol"), mat=it["sub"].replace("Material: ", ""), nt=it.get("note"),
                      how="key" if ck != "manual" else ("model" if it.get("model") else "self"), at=where.get(it["qid"]))
             Q.append(q)
     for k, P in PARTS.items():
@@ -1771,6 +1797,7 @@ def build_catalog(days):
     for q in Q:
         if not q["tol"]: del q["tol"]
         if not q["key"]: del q["key"]
+        if not q.get("nt"): q.pop("nt", None)
     mt = part_methods()
     for q in Q:
         if q["id"] in mt: q["mt"] = mt.pop(q["id"])

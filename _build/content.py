@@ -149,6 +149,7 @@ PDIFF = {
  "wichita": [(3.0, "Prismatic jaw with a slot."), (3.4, "Serrations by a linear pattern of a profile cut."), (2.8, "Simple jaw with a square hole."), (3.3, "Revolve plus 6 notches at 40°/20°.")],
  "cu": [(3.8, "Shelled body with window cuts."), (2.4, "Revolved wheel and rod."), (2.4, "Same drawing as the front wheel."), (1.5, "A tiny prism at 8:1 scale."), (1.4, "A tinier prism at 10:1 scale.")],
  "nv": [(3.2, "Stacked cones with rounds."), (3.5, "Star polygon with a chamfer."), (3.0, "Spheres from revolved arcs.")],
+ "newtrier": [(3.4, "A block with a seat and many rounds."), (4.6, "Spline revolve, shelled, with a ring and four bars."), (3.4, "Plates and tapered legs."), (4.2, "Tangent outline, two fillets and a ball cut.")],
  "carmel": [(4.6, "Extrude, draft, then shell the basin."), (4.3, "Bent spout."), (2.0, "A plate."), (2.6, "Revolved screw."), (3.6, "Frame with a pocket."), (3.0, "A panel."), (3.2, "Revolved knob."), (3.0, "Small revolved lock.")],
  "purdue": [(5.1, "Bent, tapered strip. Hard to read."), (2.6, "Pin with an angled notch."), (4.7, "Thin profile with a 35° bend and a U slot.")],
  "uc": [(3.6, "Square tube with holes."), (5.3, "Many finger-joint tabs. Patterns and counting.")],

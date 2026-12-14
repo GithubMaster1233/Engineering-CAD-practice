@@ -759,4 +759,53 @@
     return (tried.length ? tried : c)[0][0];
   };
 
+  /* ---------- full screen drawings ----------
+     Session and practice-run pages: the drawing (with its part tabs) fills the screen and the clock stays in view.
+     Where the browser has no full screen of its own (iPhone), the drawing fills the page instead. */
+  (function () {
+    var view = document.querySelector('.viewer'), wrap = view && view.querySelector('.pdfwrap'); if (!wrap) return;
+    var bar = document.createElement('div'); bar.className = 'fs-bar';
+    bar.innerHTML = '<b class="fs-clock" aria-hidden="true"></b><button type="button" class="pill pill-ghost sm fs-btn"></button>';
+    view.insertBefore(bar, wrap);
+    var btn = bar.querySelector('.fs-btn'), clk = bar.querySelector('.fs-clock'), src = document.getElementById('clock'), body = document.body, ran = false, timer = null;
+    function native() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+    function on() { return view.classList.contains('fs-on'); }
+    function tick() {
+      clk.textContent = src ? src.textContent : '';
+      // The block ended (a tournament run can run out of time): leave, so the results can be seen.
+      var live = body.classList.contains('is-running') || body.classList.contains('is-paused');
+      if (ran && !live) return leave();
+      ran = live;
+    }
+    function set(v) {
+      view.classList.toggle('fs-on', v); body.classList.toggle('fs-lock', v);
+      btn.textContent = v ? 'Exit full screen (Esc)' : '⛶ Full screen';
+      btn.title = v ? '' : 'Fill the screen with the drawing (F)';
+      clearInterval(timer); ran = false;
+      if (v) { tick(); timer = setInterval(tick, 250); }
+    }
+    function enter() {
+      set(true);
+      var f = view.requestFullscreen || view.webkitRequestFullscreen; if (!f) return;
+      try { var p = f.call(view); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    }
+    function leave() {
+      set(false);
+      if (native()) { var p = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (p && p.catch) p.catch(function () {}); }
+    }
+    function change() {
+      if (!native() && on()) set(false);
+      else if (native() === view && !on()) leave();          // left again before the browser had finished going full screen
+    }
+    document.addEventListener('fullscreenchange', change); document.addEventListener('webkitfullscreenchange', change);
+    btn.addEventListener('click', function () { on() ? leave() : enter(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && on()) return leave();
+      if ((e.key !== 'f' && e.key !== 'F') || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable || !btn.getClientRects().length) return;
+      e.preventDefault(); on() ? leave() : enter();
+    });
+    set(false);
+  })();
+
 })();

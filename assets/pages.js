@@ -396,7 +396,7 @@
       if (q.tid) {
         var T = X.tests[q.tid]; links = T.links.slice();
         var pk = T.view.m === 'pdf' ? T.view.src : T.view.pdf, at = packetAt(pk);
-        if (at) { inner = '<iframe class="pdf" src="' + at + '#view=FitH&pagemode=none" title="Drawings"></iframe>'; links.unshift(['Drawings packet (PDF)', at]); }
+        if (at) { inner = '<iframe class="pdf" src="' + at + '#view=FitH&navpanes=0" title="Drawings"></iframe>'; links.unshift(['Drawings packet (PDF)', at]); }
         else if (T.view.m === 'embed') inner = '<iframe class="embed" src="' + T.view.src + '" title="Drawings"></iframe>';
         else inner = '<div class="linkpanel"><div class="lp-box"><div class="hand kicker">' + (T.lib ? 'Practice Exam Library' : T.view.m === 'pdf' ? 'Tournament test' : 'Onshape test') + '</div><h2>' + esc(T.n) + '</h2>' + (T.view.m === 'pdf' ? '' : '<p class="muted">The drawings live in the Onshape document.</p>') + '<div class="lp-btns">' +
           T.links.map(function (l, i) { return '<a class="pill ' + (i ? 'pill-ghost' : 'pill-lav') + '" href="' + esc(l[1]) + '" target="_blank" rel="noopener">' + esc(l[0]) + ' ↗</a>'; }).join('') + '</div></div></div>';

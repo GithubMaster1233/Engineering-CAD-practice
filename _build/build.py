@@ -22,7 +22,12 @@ E = html.escape
 # The calendar is numbered Day 1 … Day NDAYS with no real dates. ID_EPOCH only seeds the internal block ids
 # (e.g. 2026-12-19-b1) that saved progress is keyed on; changing it would orphan everyone's saved progress.
 ID_EPOCH = dt.date(2026, 12, 19)
-NDAYS = 52
+NDAYS = 48
+# Library tests taken off the calendar so it ends by the student's competition (2026-12-17: Day 5 to Day 48 is Dec 17 to
+# Jan 29). They stay in the practice library. To put one back, remove it here and add a day to NDAYS.
+OFF_CALENDAR = ["pel_vblock", "pel_lamp", "pel_valve", "pel_arbor"]
+# Days the student had already reached then: their practice parts stay beside the same test however the rest is packed.
+PINNED = {"pel_caster": ["tp_highlander_3"], "pel_mic": ["044"], "pel_jack": ["tp_highlander_1"], "pel_ujoint": ["041"], "hh26": ["mm2017"]}
 RETESTS = ["colthornet", "ggso", "carmel"]   # benchmark retests: early, middle, late (keyed tests)
 RETEST_BUMP = 1.5                   # a retest is placed (and counted) this many levels above the test: same drawings, faster clock
 M_START, M_END = 3.0, 1.3          # target = expert time x multiplier, tightening from novice to state pace
@@ -779,7 +784,7 @@ def plan():
     Single practice parts, also in level order, are split into NDAYS consecutive groups that top each day up to
     DAY_LO..DAY_HI modeling minutes. Finally the days are put in order of difficulty."""
     reserved = {p for t in TESTS.values() for p in t.get("fallback", [])}
-    added = {pid for pids in DAY_ADD.values() for pid in pids}
+    added = {pid for pids in DAY_ADD.values() for pid in pids} | {pid for pids in PINNED.values() for pid in pids}
     pool = [P for k, P in PARTS.items() if k not in reserved and k not in added and (P["level"] >= WD_MIN or P["src"] == "tp")]
     by_d = {}
     for P in sorted((P for P in pool if P["src"] == "wd"), key=lambda P: (P["diff"], P["expert"])):
@@ -790,7 +795,8 @@ def plan():
     # A few benchmark retests: an earlier keyed test done again from a fresh copy as a tournament run, about two weeks
     # later at that day's faster clock, so progress shows on the score sheet. Kept rare on purpose: tournaments never
     # repeat a test, and reading new drawings is the skill that wins.
-    base = sorted(TESTS, key=lambda t: TESTS[t]["level"])
+    assert all(t in TESTS for t in OFF_CALENDAR), "OFF_CALENDAR names a test that doesn't exist"
+    base = sorted((t for t in TESTS if t not in OFF_CALENDAR), key=lambda t: TESTS[t]["level"])
     pick = [t for t in RETESTS if t in TESTS]
     tests = sorted([(t, False) for t in base] + [(t, True) for t in pick],
                    key=lambda x: TESTS[x[0]]["level"] + (RETEST_BUMP if x[1] else 0))
@@ -816,6 +822,10 @@ def plan():
             T = TESTS[tid]; m = mult(d / (N - 1)); tg = r5(T["expert"] * m)
             titems[d].append(dict(kind="retest" if rt else T["kind"], test=tid, level=T["level"] + (RETEST_BUMP if rt else 0), expert=T["expert"],
                                   mult=min(m, tg / T["expert"]), target=tg)); tmin[d] += tg
+    for d, tids in tday.items():
+        for pid in [pid for tid, rt in tids if not rt for pid in PINNED.get(tid, [])]:
+            P = PARTS[pid]; m = mult(d / (N - 1))
+            titems[d].append(dict(kind="part", part=pid, level=P["level"], expert=P["expert"], mult=m, target=max(5, int(round(P["expert"] * m)))))
     # The day packer fills days to DAY_HI modeling minutes. Sorting the days by difficulty afterwards moves some of them,
     # and every item is then timed at the pace of the day it lands on. So the packer times each slot at the pace of the
     # day that slot landed on last time and packs again, until the days stop moving (where[] = slot -> final day).
@@ -823,7 +833,8 @@ def plan():
     # beside the full tests, the easiest Weekday Weekend part is left off the calendar.
     CAP = DAY_MAX_TOTAL - REVIEW
     tot = lambda ch: sum(x["target"] for x in ch)
-    hi = [DAY_HI] * N; lo = [DAY_LO] * N
+    hi = [0 if any(t in PINNED and not rt for t, rt in tday.get(d, [])) else DAY_HI for d in range(N)]   # a pinned day takes nothing more
+    lo = [DAY_LO] * N
     MINDAY = 105 - REVIEW   # shortest day the build accepts, in modeling minutes
     where = list(range(N))
     for _attempt in range(80):
@@ -1552,13 +1563,15 @@ def write_calendar(days):
     ranking = ""
     where = {B["test"]: (D, B) for D in reversed(days) for B in D["blocks"] if B["kind"] not in ("practice", "retest")}
     for tid, T in sorted(TESTS.items(), key=lambda kv: kv[1]["level"]):
-        D, B = where[tid]
+        D, B = where.get(tid, (None, None))
+        when = (f"""<a href="{day_href(D)}">Day {D['n']}</a><div class="muted small"><span data-tmin="{B['target']}">{B['target']} min</span></div>""" if D
+                else '<a href="practice.html">Extra practice</a><div class="muted small">not on the calendar</div>')
         keyed = any(p.get("key") for p in T["parts"])
         check = ('<span class="mk mint sm">numeric key</span>' if keyed else '<span class="mk amb sm">answer model</span>' if has_key_link(T) else '<span class="muted">self-check</span>')
         ranking += f"""<tr><td><b>{E(T['name'])}</b><div class="muted small">{E(T['event'])}</div></td>
 <td>{'Library test' if T.get('lib') else KIND_LABEL[T['kind']]}</td>
 <td><span class="seg" style="--v:{T['level']:.1f}"></span> <span class="small">{T['level']:.1f}{'*' if T.get('conf', 1) < 0.5 else ''}</span></td>
-<td><a href="{day_href(D)}">Day {D['n']}</a><div class="muted small"><span data-tmin="{B['target']}">{B['target']} min</span></div></td>
+<td>{when}</td>
 <td>{check}</td><td class="small">{E(T['why'])}</td></tr>"""
     tmin = min(D["target"] for D in days) + REVIEW; tmax = max(D["target"] for D in days) + REVIEW
     n_full = sum(1 for D in days if any(B["kind"] != "practice" for B in D["blocks"]))

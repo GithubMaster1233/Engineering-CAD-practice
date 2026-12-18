@@ -25,9 +25,13 @@ ID_EPOCH = dt.date(2026, 12, 19)
 NDAYS = 48
 # Library tests taken off the calendar so it ends by the student's competition (2026-12-17: Day 5 to Day 48 is Dec 17 to
 # Jan 29). They stay in the practice library. To put one back, remove it here and add a day to NDAYS.
-OFF_CALENDAR = ["pel_vblock", "pel_lamp", "pel_valve", "pel_arbor"]
+# hh26 is off it because its assembly can't be done: the provided cup sits in a private document, and the key document
+# is view-only, so it can't be copied (found 2026-12-17). V-Block took its place on Day 5.
+OFF_CALENDAR = ["hh26", "pel_lamp", "pel_valve", "pel_arbor"]
+# Blocks whose test was swapped after the student had opened them get a new id, so the old test's clock doesn't carry over.
+NEW_ID = {"pel_vblock": "v"}
 # Days the student had already reached then: their practice parts stay beside the same test however the rest is packed.
-PINNED = {"pel_caster": ["tp_highlander_3"], "pel_mic": ["044"], "pel_jack": ["tp_highlander_1"], "pel_ujoint": ["041"], "hh26": ["mm2017"]}
+PINNED = {"pel_caster": ["tp_highlander_3"], "pel_mic": ["044"], "pel_jack": ["tp_highlander_1"], "pel_ujoint": ["041"], "pel_vblock": ["mm2017"]}
 RETESTS = ["colthornet", "ggso", "carmel"]   # benchmark retests: early, middle, late (keyed tests)
 RETEST_BUMP = 1.5                   # a retest is placed (and counted) this many levels above the test: same drawings, faster clock
 M_START, M_END = 3.0, 1.3          # target = expert time x multiplier, tightening from novice to state pace
@@ -307,19 +311,16 @@ TESTS = {
    skills=["Large patterned detail (windows, bricks, clock ticks)", "Three materials: brick, HDF, carbon steel", "Choosing what to pattern vs model once"],
    tips=["Pattern everything that repeats; never model a window twice.", "Hands and top are quick: bank them early."]),
  "hh26": dict(
-   name="Stanley Cup Lid", event="Hawk & Hornet (HH) Invitational 2025", units="inches", limit=50, level=2.6, expert=18, kind="test",
+   name="Stanley Cup Lid (parts only)", event="Hawk & Hornet (HH) Invitational 2025", units="inches", limit=50, level=2.6, expert=18, kind="drill",
    viewer=dict(mode="pdf", pages=[("hh26", i) for i in range(4)]),
-   why="Two user-created parts, mostly revolves. The straw holder adds a bent profile with a tapered pin.",
-   parts=[dict(name="Lid", mat="Polypropylene"), dict(name="Straw Holder", mat="Polypropylene")],
-   asm=dict(key=None, note="Lid and straw holder on the provided cup + O-ring. Holes go opposite the handle."),
-   start_from_key=True,   # the provided cup + O-ring exist only in the key document: students copy it and delete the answer features
-   links=[("Answer key document (also has the provided cup + O-ring)", od("cf66ef558f31c79c1e34a903", "c971252edd72cb79bf1b4c6c", "86bef0674d58596d692de800"), "key")],
-   setup=["The only copy of the provided Stanley cup and O-ring is in the answer-key document. <b>Make a copy</b> of it and rename it (e.g. 'HH26 – mine').",
-          "In <b>your copy</b>, open the Lid tab, select every feature in the list and delete them. Do the same in Straw Holder. Try not to study the features first.",
-          "Model the two parts in those now-empty tabs. The assembly in your copy updates to your geometry automatically."],
-   skills=["Revolve with steps, then cut features", "Read Section A–A for hidden depths", "Circular cut with a 45° wedge", "Tangent + concentric mates"],
-   tips=["Lid: one revolve of the Section A–A profile, then cut the drink slot from the top face.",
-         "Compare with the <b>original</b> key document's Mass properties, not your copy."]),
+   why="Two user-created parts, mostly revolves. The straw holder adds a bent profile with a tapered pin. The provided cup can't be copied, so there is no assembly.",
+   # keys: each part's mass in the official key document (metadata, read 2026-12-17)
+   parts=[dict(name="Lid", mat="Polypropylene", key=(46.586723, "g")), dict(name="Straw Holder", mat="Polypropylene", key=(11.486006, "g"))],
+   asm=None, noasm="The provided cup and O-ring are in a private Onshape document, so the assembly can't be built. The assembly page is for reference.",
+   links=[("Answer key (Onshape, view only)", od("cf66ef558f31c79c1e34a903", "c971252edd72cb79bf1b4c6c", "86bef0674d58596d692de800"), "key")],
+   setup=["Create a new Onshape document and set its units to inches.", "Make one part studio for the Lid and one for the Straw Holder. The tournament's document is view only, so there is nothing to copy."],
+   skills=["Revolve with steps, then cut features", "Read Section A–A for hidden depths", "Circular cut with a 45° wedge"],
+   tips=["Lid: one revolve of the Section A–A profile, then cut the drink slot from the top face."]),
  "wichita": dict(
    name="Small Clamp (parts drill)", event="Wichita Heights Invitational 2026", units="millimeters", limit=50, level=3.0, expert=18, kind="drill",
    viewer=dict(mode="pdf", pages=[("wichita", i) for i in range(7)]),
@@ -956,7 +957,7 @@ def plan():
         date = (ID_EPOCH + dt.timedelta(days=k)).isoformat()   # internal id only, never shown
         for b, B in enumerate(blocks):
             if B["kind"] == "practice": B["target"] = sum(B["ptargets"].values())
-            B["k"] = b + 1; B["id"] = f"{date}-b{b + 1}"; B["file"] = f"s{b + 1}.html"
+            B["k"] = b + 1; B["id"] = f"{date}-b{b + 1}" + NEW_ID.get(B.get("test"), ""); B["file"] = f"s{b + 1}.html"
         days.append(dict(n=k + 1, date=date, slug=f"day-{k + 1:02d}", blocks=blocks, items=chunk, level=lvl(chunk),
                          mult=mult(k / (N - 1)), target=sum(B["target"] for B in blocks)))
     first = {}
@@ -1586,7 +1587,7 @@ def write_calendar(days):
   <p class="lede">Day 1 to Day {n}: start whenever you like and go one day at a time. Every day is {hm(tmin)} to {hm(tmax)} and a little harder than the one before. {n_full} days have a full test, including each of the last {tail} days, and the rest of the time is single parts from Weekday Weekend, Model Mania and Onshape's speed challenge.</p>
 </section>
 <section id="schedule">
-  <div class="legend small muted"><span class="mk lav sm">Full test</span> tournament or library test incl. assembly{' <span class="mk amb sm">Parts drill</span> provided parts unavailable, so parts only' if any(T["kind"] == "drill" for T in TESTS.values()) else ''} <span class="mk mint sm">Practice parts</span> single parts</div>
+  <div class="legend small muted"><span class="mk lav sm">Full test</span> tournament or library test incl. assembly{' <span class="mk amb sm">Parts drill</span> provided parts unavailable, so parts only' if any(B["kind"] == "drill" for D in days for B in D["blocks"]) else ''} <span class="mk mint sm">Practice parts</span> single parts</div>
   {phases}
 </section>
 <section class="card" id="ranking">

@@ -26,10 +26,12 @@ NDAYS = 48
 # Library tests taken off the calendar so it ends by the student's competition (2026-12-17: Day 5 to Day 48 is Dec 17 to
 # Jan 29). They stay in the practice library. To put one back, remove it here and add a day to NDAYS.
 # hh26 is off it because its assembly can't be done: the provided cup sits in a private document, and the key document
-# is view-only, so it can't be copied (found 2026-12-17). V-Block took its place on Day 5.
+# is view-only, so it can't be copied (found 2026-12-17). V-Block took its place on Day 5, and its two parts follow as
+# an extra block (EXTRA_BLOCK).
 OFF_CALENDAR = ["hh26", "pel_lamp", "pel_valve", "pel_arbor"]
 # Blocks whose test was swapped after the student had opened them get a new id, so the old test's clock doesn't carry over.
 NEW_ID = {"pel_vblock": "v"}
+EXTRA_BLOCK = {"pel_vblock": "hh26"}   # full test -> parts drill added at the end of its day (asked for; that day may run past 3 hours)
 # Days the student had already reached then: their practice parts stay beside the same test however the rest is packed.
 PINNED = {"pel_caster": ["tp_highlander_3"], "pel_mic": ["044"], "pel_jack": ["tp_highlander_1"], "pel_ujoint": ["041"], "pel_vblock": ["mm2017"]}
 RETESTS = ["colthornet", "ggso", "carmel"]   # benchmark retests: early, middle, late (keyed tests)
@@ -311,7 +313,7 @@ TESTS = {
    skills=["Large patterned detail (windows, bricks, clock ticks)", "Three materials: brick, HDF, carbon steel", "Choosing what to pattern vs model once"],
    tips=["Pattern everything that repeats; never model a window twice.", "Hands and top are quick: bank them early."]),
  "hh26": dict(
-   name="Stanley Cup Lid (parts only)", event="Hawk & Hornet (HH) Invitational 2025", units="inches", limit=50, level=2.6, expert=18, kind="drill",
+   name="Stanley Cup Lid (parts only)", event="Hawk & Hornet (HH) Invitational 2025", units="inches", limit=50, level=2.6, expert=16, kind="drill",
    viewer=dict(mode="pdf", pages=[("hh26", i) for i in range(4)]),
    why="Two user-created parts, mostly revolves. The straw holder adds a bent profile with a tapered pin. The provided cup can't be copied, so there is no assembly.",
    # keys: each part's mass in the official key document (metadata, read 2026-12-17)
@@ -954,6 +956,9 @@ def plan():
             else:
                 blocks.append(dict(kind=x["kind"], test=x["test"], target=x["target"], mult=x["mult"]))
         blocks.sort(key=lambda B: B["kind"] == "practice")   # tests first while you're fresh, then the practice parts
+        for tid in [EXTRA_BLOCK[B["test"]] for B in blocks if B["kind"] == "test" and B["test"] in EXTRA_BLOCK]:
+            tg = r5(TESTS[tid]["expert"] * mult(k / (N - 1)))      # last, so the day's other blocks keep their ids
+            blocks.append(dict(kind=TESTS[tid]["kind"], test=tid, target=tg, mult=tg / TESTS[tid]["expert"], extra=True))
         date = (ID_EPOCH + dt.timedelta(days=k)).isoformat()   # internal id only, never shown
         for b, B in enumerate(blocks):
             if B["kind"] == "practice": B["target"] = sum(B["ptargets"].values())
@@ -1880,7 +1885,7 @@ def build():
     assert all(a <= b for a, b in zip(lv, lv[1:])), "levels must not decrease"
     pace = [D["mult"] for D in days]
     assert all(a >= b - 1e-9 for a, b in zip(pace, pace[1:])), "time allowance must not loosen from one day to the next"
-    assert all(105 <= D["target"] + REVIEW <= DAY_MAX_TOTAL + DAY_SLACK for D in days)
+    assert all(105 <= sum(B["target"] for B in D["blocks"] if not B.get("extra")) + REVIEW <= DAY_MAX_TOTAL + DAY_SLACK for D in days)
     assert len(days) == NDAYS
 
 if __name__ == "__main__":

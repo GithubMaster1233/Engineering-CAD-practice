@@ -55,7 +55,7 @@ purdue26: bent, revolve, bent
 mason: shell block, link shell, shell link, shell link, sweep, link shell, sweep, loft block
 iolani: revolve sweep, revolve, revolve, revolve
 cornell: shell block, loft linear, circ plate, plate, plate, revolve circ
-hh26: revolve shell, shell block
+hh26: revolve shell, revolve
 nv: revolve, loft revolve, revolve
 jordan: circ sweep, plate block, revolve circ, revolve, revolve circ
 usc: shell block, revolve circ, revolve, sweep revolve, block loft, block

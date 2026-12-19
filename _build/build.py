@@ -319,7 +319,7 @@ TESTS = {
  "hh26": dict(
    name="Stanley Cup Lid (parts only)", event="Hawk & Hornet (HH) Invitational 2025", units="inches", limit=50, level=2.6, expert=16, kind="drill",
    viewer=dict(mode="pdf", pages=[("hh26", i) for i in range(4)]),
-   why="Two user-created parts, mostly revolves. The straw holder adds a bent profile with a tapered pin. The provided cup can't be copied, so there is no assembly.",
+   why="Two user-created parts, mostly revolves. The straw holder looks like a bent strap, but it's a revolved dish trimmed to a strip, with two snap legs. The provided cup can't be copied, so there is no assembly.",
    # keys: each part's mass in the official key document (metadata, read 2026-12-17)
    parts=[dict(name="Lid", mat="Polypropylene", key=(46.586723, "g")), dict(name="Straw Holder", mat="Polypropylene", key=(11.486006, "g"))],
    asm=None, noasm="The provided cup and O-ring are in a private Onshape document, so the assembly can't be built. The assembly page is for reference.",

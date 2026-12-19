@@ -183,7 +183,8 @@ TESTS = {
    name="Hatch", event="West eCAD practice test", units="see drawings", limit=50, level=2.8, expert=18, kind="test", conf=0.4,
    viewer=dict(mode="links"),
    why="A polycarbonate mount plate, an ABS flipper and its bracket, bolted together with standard screws and nuts. Practice for patterning a finished corner in an assembly.",
-   parts=[dict(name="Mount Plate", mat="Polycarbonate", key=(93.2529, "g")), dict(name="Flipper", mat="ABS", key=(19.1437, "g")),
+   # The drawing rounds 3/16 to .188, so sizes typed as printed come out .253% over the key.
+   parts=[dict(name="Mount Plate", mat="Polycarbonate", key=(93.2529, "g"), tol=0.003), dict(name="Flipper", mat="ABS", key=(19.1437, "g")),
           dict(name="Flipper Bracket", mat="ABS", key=(11.8918, "g"))],
    asm=dict(key=dict(mass=(275.522, "g"), com=(-0.0030041, -3.74379, -0.0030042), unit="mm"), note="Hatch Assembly: one mount plate, four brackets, four flippers, and standard screws and nuts."),
    links=[("Test + drawings (practice test document)", od("a974a2b48bbeb61e5c873b61", "0a50e63c737cabf29001eda1"), "test"),

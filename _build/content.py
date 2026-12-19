@@ -108,8 +108,8 @@ EXTRA = [
 SPEED = dict(id="os2021", name="Flexible Shaft Coupling", level=7.2, conf=.5, expert=25,
              url=od("09f6223d8ed153cd01f3323d", "3aad15c58c38ca8fcb730ba0", "7fcdeb163472720c2d8984eb"),
              video="https://www.youtube.com/watch?v=zYxNnrUaqtE",
-             why="Onshape's 2021 speed-modeling challenge: a shaft coupling with a helical slot cut through its wall. Hard because the helix has to be set up exactly.",
-             skills=["Helix + sweep cut", "Revolve", "Set screw holes"])
+             why="Onshape's 2021 speed-modeling challenge: a shaft coupling made of two metal hubs with jaws and a cross-shaped flexible piece between them. Hard because it is two parts with many small curves, plus an assembly.",
+             skills=["Jaws from an end view", "Circular pattern", "Tapped holes and assembly"])
 
 # ---------------------------------------------------------------- Official Engineering CAD Practice Exam Library (Onshape)
 # The documents need an Onshape sign-in. Their parts and keys were checked on 2026-12-08 (see PEL_DATA); the levels are my
@@ -288,7 +288,7 @@ RESOURCES = [
  ("Practice and challenge sites", [
    ("Weekday Weekend Workshop", "https://weekdayweekend.net/workshop.html", "64 single parts with built-in mass checkers and leaderboards. In your calendar."),
    ("SOLIDWORKS Model Mania archive", "https://blogs.solidworks.com/products/solidworks/26-years-of-model-mania/", "25 years of speed-modeling drawings with solution videos. Phase 1 parts are in your calendar. Skip Phase 2 (simulation)."),
-   ("Onshape 2021 speed-modeling challenge", "https://cad.onshape.com/documents/09f6223d8ed153cd01f3323d/w/3aad15c58c38ca8fcb730ba0/e/7fcdeb163472720c2d8984eb", "A flexible shaft coupling with a helical slot."),
+   ("Onshape 2021 speed-modeling challenge", "https://cad.onshape.com/documents/09f6223d8ed153cd01f3323d/w/3aad15c58c38ca8fcb730ba0/e/7fcdeb163472720c2d8984eb", "A flexible shaft coupling: two hubs with jaws, a cross-shaped middle piece and two set screws."),
    ("TooTallToby practice models", "https://tootalltoby.com/practice/", "15 tiers of speed-modeling practice with mass answers. Personal use only (link, not copied here). Try the free sample first: tootalltoby.com/practice/sample/."),
  ]),
  ("Learning", [

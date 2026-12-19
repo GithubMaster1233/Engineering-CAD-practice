@@ -111,8 +111,12 @@ TESTS = {
    name="Chest of Drawers", event="West Ottawa Invitational", units="see drawings", limit=50, level=2.7, expert=18, kind="test", conf=0.4,
    viewer=dict(mode="links"),
    why="A drawer and a brass handle, then three of each go into a provided chest with standard screws. Practice for repeated instances and standard content.",
-   parts=[dict(name="Handle", mat="Yellow Brass", key=(142.86, "g")), dict(name="Drawer", mat="Maple, Hard", key=(2145.52, "g"))],
-   asm=dict(key=dict(mass=(23101.1, "g"), com=(0.0, 154.299, -5.05697), unit="mm"), note="Three drawers and three handles in the provided chest, six 3/8-16 fillister-head screws."),
+   # The official key's Handle (142.86 g) has its feet below the 1.0000 height instead of inside it, so it is .25 in taller
+   # than the Handle drawing. Both keys here follow the drawing: 129.234 g, and the assembly with those handles
+   # (official: 23101.1 g, COM 0, 154.299, -5.05697).
+   parts=[dict(name="Handle", mat="Yellow Brass", key=(129.234, "g"),
+               note="The official answer model doesn't match this drawing: its handle is 0.25 in taller. This site checks the size on the drawing."), dict(name="Drawer", mat="Maple, Hard", key=(2145.52, "g"))],
+   asm=dict(key=dict(mass=(23060.2, "g"), com=(0.0, 154.704, -5.06593), unit="mm"), note="Three drawers and three handles in the provided chest, six 3/8-16 fillister-head screws."),
    links=[("Test + drawings (submission document)", od("23884e6055aa3c17413c86e8", "b95fd8a2dabe32c96f377b11"), "test"),
           ("Answer key (Onshape)", od("f07342c2d6bb011221437037", "704dce8235abc8c67981914a", "0fc4f293a87bf12beb3a2145"), "key")],
    setup=["Open the submission document and <b>Make a copy</b>. The drawings are the PDF tabs (Drawer, Handle, Chest of Drawers Assembly).",

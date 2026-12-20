@@ -43,7 +43,7 @@ tp_highlander_1 linear bent | tp_highlander_2 linear bent | tp_highlander_3 bent
 TEST = """
 haslett: revolve block, revolve shell
 westottawa: sweep, shell
-plymouth: revolve shell, revolve, sweep revolve
+plymouth: revolve shell, revolve, revolve pipe
 colthornet: block shell, shell revolve, shell revolve, block
 swhs: revolve sweep, revolve link, block
 hatch: plate circ, plate, plate mount

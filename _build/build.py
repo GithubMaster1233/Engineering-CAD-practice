@@ -22,18 +22,20 @@ E = html.escape
 # The calendar is numbered Day 1 … Day NDAYS with no real dates. ID_EPOCH only seeds the internal block ids
 # (e.g. 2026-12-19-b1) that saved progress is keyed on; changing it would orphan everyone's saved progress.
 ID_EPOCH = dt.date(2026, 12, 19)
-NDAYS = 48
+NDAYS = 42
 # Library tests taken off the calendar so it ends by the student's competition (2026-12-17: Day 5 to Day 48 is Dec 17 to
 # Jan 29). They stay in the practice library. To put one back, remove it here and add a day to NDAYS.
 # hh26 is off it because its assembly can't be done: the provided cup sits in a private document, and the key document
 # is view-only, so it can't be copied (found 2026-12-17). V-Block took its place on Day 5, and its two parts follow as
 # an extra block (EXTRA_BLOCK).
-OFF_CALENDAR = ["hh26", "pel_lamp", "pel_valve", "pel_arbor"]
+# 2026-12-19: the student asked to cut every library test after Day 7 as too easy, so six more went and 48 days became 42.
+OFF_CALENDAR = ["hh26", "pel_lamp", "pel_valve", "pel_arbor", "pel_glue", "pel_monitor", "pel_piston", "pel_extruder", "pel_bitset", "pel_toggle"]
 # Blocks whose test was swapped after the student had opened them get a new id, so the old test's clock doesn't carry over.
-NEW_ID = {"pel_vblock": "v"}
+NEW_ID = {"pel_vblock": "v", "haslett": "h"}
 EXTRA_BLOCK = {"pel_vblock": "hh26"}   # full test -> parts drill added at the end of its day (asked for; that day may run past 3 hours)
 # Days the student had already reached then: their practice parts stay beside the same test however the rest is packed.
-PINNED = {"pel_caster": ["tp_highlander_3"], "pel_mic": ["044"], "pel_jack": ["tp_highlander_1"], "pel_ujoint": ["041"], "pel_vblock": ["mm2017"]}
+PINNED = {"pel_caster": ["tp_highlander_3"], "pel_mic": ["044"], "pel_jack": ["tp_highlander_1"], "pel_ujoint": ["041"], "pel_vblock": ["mm2017"],
+          "westottawa": ["mm2014"], "plymouth": ["mm2011"]}
 RETESTS = ["colthornet", "ggso", "carmel"]   # benchmark retests: early, middle, late (keyed tests)
 RETEST_BUMP = 1.5                   # a retest is placed (and counted) this many levels above the test: same drawings, faster clock
 M_START, M_END = 3.0, 1.3          # target = expert time x multiplier, tightening from novice to state pace

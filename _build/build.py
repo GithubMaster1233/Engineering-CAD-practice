@@ -405,10 +405,14 @@ TESTS = {
    viewer=dict(mode="pdf", pages=[("nv26", k) for k in range(7)]),
    why=("Four parts around a provided, fixed mug: a lid with a stepped snap rim and slots, a sliding closure with two snap hooks, "
         "a hollow U-shaped handle and a grooved silicone seal. A current-season invitational whose small dimensions live in section "
-        "and detail views (up to 4:1). No answer key is public, so you check each part against its drawing yourself."),
-   parts=[dict(name="Handle", mat="Polypropylene"), dict(name="Lid", mat="Polypropylene"),
-          dict(name="Lid Slider", mat="Polypropylene"), dict(name="Rubber Seal", mat="Silicone Rubber")],
-   asm=dict(key=None, note="No key: mate the four parts to the fixed mug in the Travel Mug assembly and compare it with the section view (sheet 2)."),
+        "and detail views (up to 4:1). No official key is public, so the site checks you against volumes calculated from the drawings."),
+   # No official key: these were calculated from the packet's sizes (2026-12-21) two ways that agree within 0.04%. The mug's
+   # volume (121133.608 mm³), center (50.578, 90, 68.683) and place were read in Onshape's viewer at the 'Start' version.
+   calc=True,
+   parts=[dict(name="Handle", mat="Polypropylene", key=(13641.07, "mm³")), dict(name="Lid", mat="Polypropylene", key=(17593.91, "mm³")),
+          dict(name="Lid Slider", mat="Polypropylene", key=(2128.205, "mm³")), dict(name="Rubber Seal", mat="Silicone Rubber", key=(1321.563, "mm³"))],
+   asm=dict(key=dict(com=(51.3656, 90.0, 70.6859), unit="mm"),
+            note="Mate the four parts to the fixed mug as sheet 2 shows. Don't move the mug: the origin isn't on it."),
    links=[("Blank test document (a tournament copy at its \u2018Start\u2019 version)",
            "https://cad.onshape.com/documents/0b4ca13d322fdde4afcdc5ce/v/30291d907a36ed6af79c5abf/e/8d9fe30e50b160773357b4f7", "start")],
    setup=["The drawings (the scanned packet, 7 pages) show on the session page. Online, sign in to this site to see them.",
@@ -1336,7 +1340,8 @@ def res_cards(T, up, block_id):
         k = card("rc-key", "🔑", "Answer key", roles["key"][1],
                  ("The checker on the session page has the numbers. " if keyed else "") + "Full answer model in Onshape: open it <b>after</b> you finish.", gate)
     elif keyed:
-        k = card("rc-key", "🔑", "Answer key", None, "Built into the answer checker on the session page.")
+        k = card("rc-key", "🔑", "Answer key", None, "Built into the answer checker on the session page."
+                 + (" No official key is public: these answers were calculated from the drawings." if T.get("calc") else ""))
     else:
         k = card("rc-key", "🔑", "Answer key", None, "None published. Self-check against the drawing.")
     return f'<div class="res-cards">{d}{s}{k}</div>'

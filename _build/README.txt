@@ -69,6 +69,8 @@ How the calendar is made
     Onshape bodydetails) with the earlier level; library tests then drop LIB_DISCOUNT (0.7). Tests under level 2.5
     after that are in EXCLUDED as too easy (oakbox, hylas, miniphone, pel_caution, pel_signpost, pel_testtube).
   - Tests with no public key (mason, iolani, cornell) are self-check: parts are 'per drawing' with no key.
+  - nv26 (Travel Mug) has no public key either, but its keys (calc=True) were calculated from the packet's sizes on
+    2026-12-21: volumes in mm³, and the COM uses the provided mug's volume, center and position read in Onshape.
   - EXTRA (content.py): hard single parts from TooTallToby (free tier) and a CSWP practice exam; levels estimated.
   - Tests added 2026-12-09 from public Onshape answer keys: oakbox, crank, hatch, purdue26, boom, ggso, greatoak, rickards
     (levels are estimates, conf 0.4). purdue26's key is the median of three competitors' models, not an official key.

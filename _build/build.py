@@ -300,16 +300,28 @@ TESTS = {
    tips=["No key: before you call a part done, check three dimensions on it against the drawing (Measure tool).",
          "Lower Arm Left and Right are mirror images: model one, then mirror or derive the other."]),
  "iolani": dict(
-   name="Bottle Cap", event="'Iolani Invitational 2025-26", units="see drawings", limit=50, level=4.5, expert=30, kind="test", conf=0.3,
+   name="Bottle Cap", event="'Iolani Invitational 2025-26", units="inches", limit=50, level=4.5, expert=30, kind="test", conf=0.3,
    viewer=dict(mode="links"),
-   why="A bottle cap, the bottle lip and two rubber seals: threads, thin walls and parts that have to fit each other. No answer key is public.",
-   parts=[dict(name=n, mat="per drawing") for n in ["Bottle Cap", "Bottle Lip", "Bottle Inside Rubber", "Bottle Lip Rubber"]],
-   asm=dict(key=None, note="No key: build the assembly and check that the cap, lip and seals fit with no interference."),
+   why=("A bottle cap with a carry handle, the bottle lip and two rubber seals, all stacked on a provided bottle. "
+        "No official key is public, so the site checks you against volumes calculated from the drawings."),
+   # No official key: these were calculated from the drawings (2026-12-21) two ways that agree within 0.02% (cap) or better.
+   # The sizes in the notes are missing from the drawings and were measured off their vector lines. The assembly uses the
+   # provided bottle (15.167 in³, center z 3.187, standing on the origin) read in Onshape's viewer; the lip rubber's slanted
+   # edge seats on the bottle's rim (bottom at z 7.5625), which matches the assembled view on the Assembly sheet.
+   calc=True,
+   parts=[dict(name="Bottle Cap", mat="PTFE", key=(5.087, "in³"), note="The drawing doesn't say how deep the letters are cut. Use .067."),
+          dict(name="Bottle Lip", mat="Acrylic", key=(3.5766, "in³"),
+               note="Two diameters are missing from the drawing. The wide inside bore is Ø2.0625 and the bottom flange is Ø2.375."),
+          dict(name="Bottle Inside Rubber", mat="Silicone Rubber", key=(0.45265, "in³")),
+          dict(name="Bottle Lip Rubber", mat="Silicone Rubber", key=(0.42025, "in³"), note="The drawing doesn't label the two outside rounds. Use R.0625.")],
+   asm=dict(key=dict(com=(0.0, 0.0, 4.6453), unit="in"),
+            note="Keep the provided bottle where it is, standing on the origin. The lip rubber's slanted edge sits on the bottle's slanted rim."),
    links=[("Test + drawings (submission document)", od("a739b125039c85203601e6e6", "77e3bacad8c46fd35abb89c8"), "test")],
    setup=["Open the submission document and <b>Make a copy</b>. The drawings are the PDF tabs (Bottle Cap, Bottle Lip, both rubbers, Assembly).",
-          "Model into the four empty part studios, then build the Assembly."],
-   skills=["Threads (cosmetic vs modeled: read the drawing)", "Thin-walled revolves", "Parts that must fit: check interference"],
-   tips=["No key: use the assembly to check yourself. If the cap doesn't seat on the lip, a diameter is wrong."]),
+          "Model into the four empty part studios, then build the Assembly. The bottle is already in it."],
+   skills=["Stepped revolves from a section view", "A handle cut from a round body, with rounds on its edges", "Stacking parts on one axis"],
+   tips=["Do the two rubbers and the lip first. Each one is a single revolve.",
+         "The drawings leave out a few sizes. The site gives them next to each part."]),
  "cornell": dict(
    name="Clock Tower", event="Cornell Invitational 2026 (McGraw Clock Tower)", units="see drawings", limit=50, level=6.2, expert=45, kind="test", conf=0.3,
    viewer=dict(mode="links"),

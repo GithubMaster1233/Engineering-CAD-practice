@@ -53,7 +53,7 @@ rickards: linear link, linear link, linear link, revolve circ, circ revolve, blo
 crank: revolve plate, revolve, link, link revolve
 purdue26: bent, revolve, bent
 mason: shell block, link shell, shell link, shell link, loft revolve, link shell, sweep, loft block
-iolani: revolve sweep, revolve, revolve, revolve
+iolani: revolve block, revolve, revolve, revolve
 cornell: shell block, loft circ, circ plate, plate, plate, revolve circ
 hh26: revolve shell, revolve
 nv: revolve, loft revolve, revolve

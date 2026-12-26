@@ -35,7 +35,8 @@ Files
 How the calendar is made
   - 42 numbered days (NDAYS), Day 1 .. Day 42, with no calendar dates: the student starts whenever they like and
     the "current day" is the first one not finished (core.js E.curDay). Pages live in days/day-01 .. day-42.
-    Block ids still look like 2026-12-19-b1 (ID_EPOCH in build.py) because saved progress is keyed on them.
+    Saved clocks and answers are keyed on block ids. An id belongs to a test or set of parts, not to a day, so a re-plan
+    can move blocks safely: block_ids.json keeps the ids from before 2026-12-26, newer blocks are named by content (t-mso1).
   - Each day is 70-145 min of timed modeling (DAY_LO..DAY_HI) + 35 min review, at most DAY_MAX_TOTAL (3 h) give or
     take DAY_SLACK minutes of rounding. If the practice parts can't all fit beside the full tests, the planner leaves the
     easiest Weekday Weekend parts off the calendar. DAY_ADD hand-picks extra parts for a day (empty for now).

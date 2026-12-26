@@ -644,12 +644,19 @@
   }
 
   /* =====================================================================  analytics */
+  /* Where a block sits in today's calendar. Attempts store the day they were made on, but a re-plan can move a test. */
+  function blockSpot(id) {
+    for (var i = 0; i < X.days.length; i++) for (var j = 0; j < X.days[i].blocks.length; j++) {
+      var d = X.days[i], b = d.blocks[j]; if (b.id === id) return { day: d.n, href: 'days/' + d.slug + '/' + b.file };
+    }
+    return { day: null, href: null };
+  }
   /* Every tournament run, from each block's saved attempts (all history: runs are few and each one matters). */
   function tournRuns() {
     var out = [];
     for (var i = 0; i < localStorage.length; i++) {
       var k = localStorage.key(i); if (k.indexOf('ecad:s:') !== 0) continue;
-      try { (JSON.parse(localStorage.getItem(k)).attempts || []).forEach(function (a) { if (a.tourn) out.push({ t: Date.parse(a.end), ms: a.ms, T: a.tourn }); }); } catch (e) {}
+      try { (JSON.parse(localStorage.getItem(k)).attempts || []).forEach(function (a) { if (a.tourn) out.push({ t: Date.parse(a.end), ms: a.ms, T: Object.assign({}, a.tourn, blockSpot(k.slice(7))) }); }); } catch (e) {}
     }
     return out.sort(function (a, b) { return a.t - b.t; });
   }
@@ -662,7 +669,7 @@
       '<div><b>' + Math.max.apply(null, pcts) + '%</b><span>best score</span></div><div><b>' + avg5 + '%</b><span>last ' + last5.length + ' runs</span></div></div>' +
       '<table class="mini"><thead><tr><th>When</th><th>Test</th><th>Score</th><th>Time</th></tr></thead><tbody>' + runs.slice(-12).reverse().map(function (r) {
         var d = new Date(r.t);
-        return '<tr><td class="small">' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '</td><td><a href="' + UP + esc(r.T.href || '') + '">Day ' + r.T.day + ' · ' + esc(r.T.title) + '</a></td>' +
+        return '<tr><td class="small">' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '</td><td>' + (r.T.href ? '<a href="' + UP + esc(r.T.href) + '">Day ' + r.T.day + ' · ' + esc(r.T.title) + '</a>' : esc(r.T.title)) + '</td>' +
           '<td><span class="tourn-score" style="width:' + Math.round(r.T.pct * 0.6) + 'px"></span><b>' + r.T.pct + '%</b> <span class="muted small">' + (Math.round(r.T.pts * 10) / 10) + ' of ' + r.T.max + '</span></td>' +
           '<td class="small">' + X.mins(r.ms) + (r.T.auto ? ' (time ran out)' : '') + '</td></tr>';
       }).join('') + '</tbody></table></section>';
@@ -686,6 +693,7 @@
             items: mine.map(function (e) { var q = X.q(e.q); return { l: q ? q.n : e.q, ok: !!e.ok, tr: Math.max(0, (e.tries || 0) - (e.ok ? 1 : 0)), rv: !!e.rv, a: e.a || 0, self: q ? q.ck === 'manual' : false, pts: null }; }) };
           if (a.tourn) L.items.forEach(function (x, j) { var sc = a.tourn.scores && a.tourn.scores[Object.keys(a.tourn.scores)[j]]; if (sc && sc.pts != null) x.pts = Math.round(sc.pts * 10) / 10; });
         }
+        L = Object.assign({}, L, blockSpot(id));
         var keyed = L.items.filter(function (x) { return !x.self; }), first = keyed.filter(function (x) { return x.ok && !x.tr && !x.rv && (x.a || 0) < 2; });
         out.push({ t: t, ms: a.ms, a: a, L: L, n: L.items.length, solved: L.items.filter(function (x) { return x.ok; }).length,
           keyed: keyed.length, first: first.length, wrong: keyed.reduce(function (s, x) { return s + (x.tr || 0); }, 0),

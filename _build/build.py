@@ -21,7 +21,7 @@ PDIFF.update(NEW_PDIFF); DRAWINGS.update(NEW_DRAWINGS)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "_build", "src")
 E = html.escape
-# The calendar is numbered Day 1 … Day NDAYS with no real dates. ID_EPOCH only seeds the internal block ids
+# The calendar is numbered Day 1 … Day NDAYS with no real dates. ID_EPOCH only seeds each day's internal date
 # (e.g. 2026-12-19-b1) that saved progress is keyed on; changing it would orphan everyone's saved progress.
 ID_EPOCH = dt.date(2026, 12, 19)
 NDAYS = 42
@@ -34,8 +34,17 @@ NDAYS = 42
 OFF_CALENDAR = ["hh26", "pel_lamp", "pel_valve", "pel_arbor", "pel_glue", "pel_monitor", "pel_piston", "pel_extruder", "pel_bitset", "pel_toggle",
                 # 2026-12-26: the student found these too hard. They made room for the 12 easier tests in more_tests.py.
                 "atx", "ggso", "cornell", "usc", "rsoi", "lasso", "mvso", "rickards", "mit"]
-# Blocks whose test was swapped after the student had opened them get a new id, so the old test's clock doesn't carry over.
-NEW_ID = {"pel_vblock": "v", "haslett": "h"}
+# Saved clocks and answers are stored under a block's id, so an id belongs to what is IN the block, never to its day: a test
+# keeps its id wherever a re-plan puts it. block_ids.json holds the ids handed out up to 2026-12-26 (they look like dates);
+# everything scheduled later is named after its content. Never edit or reuse an id.
+BLOCK_IDS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "block_ids.json"), encoding="utf8"))
+
+
+def block_id(B):
+    key = "parts:" + ",".join(sorted(B["parts"])) if B["kind"] == "practice" else ("retest:" if B["kind"] == "retest" else "test:") + B["test"]
+    return BLOCK_IDS.get(key) or key.replace("parts:", "p-").replace("retest:", "r-").replace("test:", "t-").replace(",", "-")
+
+
 EXTRA_BLOCK = {"pel_vblock": "hh26"}   # full test -> parts drill added at the end of its day (asked for; that day may run past 3 hours)
 # Days the student has already reached stay exactly as they are, in this order, however the rest is packed.
 # (Day 11 was the next one to do on 2026-12-26, so it stays too.) Move this list forward before the next re-plan.
@@ -1010,13 +1019,15 @@ def plan():
         date = (ID_EPOCH + dt.timedelta(days=k)).isoformat()   # internal id only, never shown
         for b, B in enumerate(blocks):
             if B["kind"] == "practice": B["target"] = sum(B["ptargets"].values())
-            B["k"] = b + 1; B["id"] = f"{date}-b{b + 1}" + NEW_ID.get(B.get("test"), ""); B["file"] = f"s{b + 1}.html"
+            B["k"] = b + 1; B["id"] = block_id(B); B["file"] = f"s{b + 1}.html"
         days.append(dict(n=k + 1, date=date, slug=f"day-{k + 1:02d}", blocks=blocks, items=chunk, level=lvl(chunk),
                          mult=mult(k / (N - 1)), target=sum(B["target"] for B in blocks)))
     first = {}
     for D in days:
         for B in D["blocks"]:
             if B["kind"] not in ("practice", "retest"): first.setdefault(B["test"], D)
+    ids = [B["id"] for D in days for B in D["blocks"]]
+    assert len(ids) == len(set(ids)), "two blocks share an id"
     for D in days:
         for B in D["blocks"]:
             if B["kind"] == "retest":

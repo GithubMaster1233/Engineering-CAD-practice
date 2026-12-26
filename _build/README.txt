@@ -13,6 +13,7 @@ day levels ever go down, a day falls outside 105-180 min, or the calendar isn't 
 
 Files
   _build/more_tests.py  the 12 tests added 2026-12-26 (entries, part notes and drawing links)
+  _build/more_tests2.py 20 more, added later that day (levels 3.4 to 5.5; estimates from the drawings)
   _build/build.py     tests (TESTS), Weekday Weekend parts (WDWE), the schedule, and every page writer
   _build/content.py   Model Mania parts (MM), the Onshape challenge (SPEED), Practice Exam Library (PEL),
                       per-part difficulty notes for tournament tests (PDIFF), CAD Academy lessons + quizzes
@@ -49,8 +50,8 @@ How the calendar is made
     then ordered by level.
   - Only tests you can finish completely are included. EXCLUDED in build.py lists the ones left out and
     why: the Phone Stand, Small Clamp, Bevel Gearbox and Toggle Clamp drills (provided parts only existed
-    in the tournament's Onshape classroom), the Nail Clipper (an undrawn "given" split ring) and WhaleSO
-    (private document). Every other test's provided parts were checked to load from its public
+    in the tournament's Onshape classroom), and the first Nail Clipper (an undrawn "given" split ring).
+    Every other test's provided parts were checked to load from its public
     document. The 17 Practice Exam Library tests were checked signed in to Onshape on 2026-12-08: every
     provided part loads, and PEL_DATA in content.py holds their real parts, materials and answer-key masses
     and assembly COMs (read from each answer-key document's Mass properties). If Onshape changes a key
@@ -60,13 +61,14 @@ How the calendar is made
     (core.js E.paceInfo: median of time/planned target over the last 10, closing 3/4 of the gap, kept in 0.75-1.6x;
     the paceAdjust setting turns it off). Elements with data-tmin are re-labelled. build() asserts that
     day levels never go down and the multiplier never goes up.
-  - Retests: only RETESTS (1 benchmark keyed test: colthornet), placed RETEST_BUMP (1.5) levels above the
-    original so it comes 2-3 weeks later at a faster clock. It reuses the test's questions, so it never changes ELO.
-    Kept rare on purpose: tournaments never repeat a test.
+  - Retests: RETESTS is empty since 2026-12-26 (the last one, colthornet, made room for a new test). A test named there is done
+    again RETEST_BUMP (1.5) levels above the original, at a faster clock, and reuses its questions, so it never changes ELO.
   - FROZEN lists the days the student has already reached (Days 1-11 on 2026-12-26). plan() puts them first, unchanged, and
     plans only the days after them. Add the newly finished days to it before the next re-plan.
   - OFF_CALENDAR: tests kept in the Practice library but not scheduled. On 2026-12-26 the nine hardest (atx, ggso, cornell,
     usc, rsoi, lasso, mvso, rickards, mit) went there to make room for the 12 easier tests in more_tests.py.
+    Later that day the easy ones (level 3.6 to 3.9) and the hard ones with no answer keys (mason, utinv27, carmel) made room for
+    11 of the 20 tests in more_tests2.py. The other nine are easy or have few keys, so they are extra practice.
   - Days without a full test are spread evenly before the final FINAL_DAYS and planned PRACTICE_PAD minutes longer,
     so they stay near 2 hours once retimed.
   - Model Mania Phase 2 (MM_P2 in content.py): each edits its Phase 1 part; plan() swaps the two if Phase 2 would come first.

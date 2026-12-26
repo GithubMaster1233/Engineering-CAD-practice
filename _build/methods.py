@@ -83,6 +83,26 @@ swhs26: block, plate revolve, revolve, link revolve
 pcinv: revolve, plate, block linear, revolve, revolve
 stuy: block, bent linear, sweep revolve, loft shell, block, revolve circ, revolve, pipe block
 chs: linear revolve, plate, block, mount block, loft block, plate bent, sweep loft, block linear
+milpitas: block mount, block, plate, revolve shell
+gyro: revolve, plate, revolve, revolve
+whaleso: block revolve, revolve block, revolve, revolve
+table: sweep, loft shell mount, revolve shell
+valve: flange pipe, revolve, link, revolve, flange, plate
+ucsb: shell revolve pipe, mount link, link
+spinner: circ link, revolve, revolve, circ revolve, revolve, revolve, revolve
+latch: bent mount, bent link, revolve, revolve, sweep
+desk: revolve, revolve block, loft block, linear block, block
+measure: revolve circ, block, bent, plate
+hoop: plate, sweep shell circ, sweep circ, bent
+riohondo: link, revolve, revolve shell loft
+padlock: revolve, sweep, shell block, plate circ, link, circ revolve
+slhs: mount block, linear revolve, plate, revolve block, plate
+yuso: circ plate, block shell, link, sweep loft
+trophy: revolve shell, loft sweep, revolve shell, loft circ revolve
+sharpener: revolve circ, link, sweep circ, shell, plate flange, mount revolve shell
+vise: linear block, block, revolve, block mount, block bent, sweep revolve
+vehicle: bent, revolve, revolve, revolve, mount block, revolve, plate, circ shell revolve
+multimeter: shell block, revolve linear, plate, shell, sweep revolve
 pel_bitset: revolve, revolve, revolve, revolve, revolve
 pel_caster: mount bent, revolve circ
 pel_monitor: block, revolve linear, plate, pipe link

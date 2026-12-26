@@ -15,9 +15,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from methods import METHODS, part_methods
 from guides import part_guides
 from more_tests import NEW_TESTS, NEW_PDIFF, NEW_DRAWINGS
+from more_tests2 import NEW_TESTS2, NEW_PDIFF2, NEW_DRAWINGS2
 from content import DRAWINGS, MM, EXTRA, SPEED, PEL, PEL_DATA, PEL_GUIDE, PDIFF, ACADEMY, LESSON_TESTS, RESOURCES
 
 PDIFF.update(NEW_PDIFF); DRAWINGS.update(NEW_DRAWINGS)
+PDIFF.update(NEW_PDIFF2); DRAWINGS.update(NEW_DRAWINGS2)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "_build", "src")
 E = html.escape
@@ -34,6 +36,12 @@ NDAYS = 42
 OFF_CALENDAR = ["hh26", "pel_lamp", "pel_valve", "pel_arbor", "pel_glue", "pel_monitor", "pel_piston", "pel_extruder", "pel_bitset", "pel_toggle",
                 # 2026-12-26: the student found these too hard. They made room for the 12 easier tests in more_tests.py.
                 "atx", "ggso", "cornell", "usc", "rsoi", "lasso", "mvso", "rickards", "mit"]
+# 2026-12-26 (later): the student asked to put the new regional-level tests (more_tests2.py) on the calendar in place of easy
+# tests and low-quality hard ones. None of the tests taken off had any saved work.
+OFF_CALENDAR += ["mso1", "ntso", "ssss", "nv", "gripper", "bots", "mso2",      # easy: level 3.6 to 3.9
+                 "mason", "utinv27", "carmel",                                 # hard, with no answer key for any part
+                 "milpitas", "gyro", "whaleso", "table", "valve", "latch",     # new, but easy or with no assembly key
+                 "hoop", "padlock", "vehicle"]                                 # new, but several parts have no key
 # Saved clocks and answers are stored under a block's id, so an id belongs to what is IN the block, never to its day: a test
 # keeps its id wherever a re-plan puts it. block_ids.json holds the ids handed out up to 2026-12-26 (they look like dates);
 # everything scheduled later is named after its content. Never edit or reuse an id.
@@ -51,7 +59,7 @@ EXTRA_BLOCK = {"pel_vblock": "hh26"}   # full test -> parts drill added at the e
 FROZEN = [("pel_caster", ["tp_highlander_3"]), ("pel_mic", ["044"]), ("pel_jack", ["tp_highlander_1"]), ("pel_ujoint", ["041"]), ("pel_vblock", ["mm2017"]),
           ("westottawa", ["mm2014"]), ("plymouth", ["mm2011"]), ("haslett", ["mm2015"]), ("hatch", ["mm2014p2"]), ("purdue26", ["mm2007"]), ("crank", ["007"])]
 UNRANKED = ["044", "041"]           # parts left out when Weekday Weekend parts are given their levels (keeps everyone's levels the same)
-RETESTS = ["colthornet"]            # benchmark retest of a keyed test, about two weeks later at a faster clock
+RETESTS = []                        # benchmark retests of a keyed test at a faster clock. The last one (colthornet) made room for a new test
 RETEST_BUMP = 1.5                   # a retest is placed (and counted) this many levels above the test: same drawings, faster clock
 M_START, M_END = 3.0, 1.3          # target = expert time x multiplier, tightening from novice to state pace
 DAY_LO, DAY_MID, DAY_HI = 70, 110, 145    # timed modeling minutes per day; REVIEW is added on top (max 3 h a day)
@@ -520,16 +528,6 @@ TESTS = {
    skills=["Hollow cube: box minus box, then holes on every face", "Hole feature: tapped #10-32, counterbores, Ø21/22/26 mm holes in an inch part", "Slots and chamfers on a thin adapter"],
    tips=["Type '22 mm' straight into an inch dimension and Onshape converts it.",
          "There's no key, so recheck every dimension once at the end before you mark a part done."]),
- "whaleso": dict(
-   name="WhaleSO Trial", event="WhaleSO 2026 (trial)", units="see document", limit=50, level=5.4, expert=35, kind="test",
-   viewer=dict(mode="links"),
-   why="Only an Onshape link came with this test. The document isn't public (it asks for a sign-in), so I couldn't see its parts. The level is an estimate.",
-   parts=[dict(name="All user-created parts", mat="per drawings")],
-   asm=dict(key=None, note="Assembly per the document."),
-   links=[("Test document (needs your Onshape sign-in)", od("ce469ad4ce0775bac8bc21f7", "dd0f562c61cd5b09544bb1f7", "588b91dd7b1c37762ef8c7f5"), "test")],
-   setup=["Sign in to Onshape and open the test document. If you see 'no access', use the backup parts below instead (same level)."],
-   fallback=["030", "038"],
-   skills=["Whatever the test asks. Read everything first."], tips=["If the document opens, note the part names on this page so you can redo it later."]),
  "highlander": dict(
    name="Roller Conveyor Stand (parts drill)", event="UCR Highlander Invitational · Jan 24, 2026 (PTC26-INV5)", units="inches", limit=50, level=4.4, expert=25, kind="drill",
    viewer=dict(mode="pdf", pages=[("highlander", i) for i in range(8)]),
@@ -680,6 +678,7 @@ WD = {w[0]: dict(id=w[0], name=w[1], diff=w[2], url=f"https://weekdayweekend.net
                  expert=(w[3] / 60 if w[4] >= 5 else w[2] * 5.0)) for w in WDWE}   # minutes; thin leaderboards -> 5 min per level
 
 TESTS.update(NEW_TESTS)
+TESTS.update(NEW_TESTS2)
 
 # ---------------------------------------------------------------- tests you can't finish on your own are left out
 # Each of these needs a part that only existed in the tournament's own Onshape document, or has no drawing at all,
@@ -690,7 +689,6 @@ EXCLUDED = {
     "bevel": "The baseplate, bearings, bevel gears and screws were provided only in the tournament's Onshape classroom.",
     "boyce": "Same clamp as the library's Horizontal Toggle Clamp test, which runs as a full test with its provided parts.",
     "purdue": "Same test as Nail Clipper (purdue26), which runs with keys.",
-    "whaleso": "The test document is private, so the parts can't be seen at all.",
     "boom": "The drawings are incomplete: no washer drawing, and the swivel adapter has no lengths.",
     "cu": "The drawings aren't published anywhere public (not on the Test Exchange or soinc.org), so the online site can't show them.",
     # Too easy (level under 2.5 after re-rating): two to four blocky parts with a handful of features. Not worth a day.

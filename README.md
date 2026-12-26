@@ -3,7 +3,7 @@
 A self-paced training site for the Science Olympiad **Engineering CAD** event (Division C, Onshape). It takes
 a novice to solid invitational level in 42 numbered days of about 2–3 hours each, with:
 
-- **Calendar:** Day 1 to Day 42. 38 days have a full test (37 different tests, some with no public answer key, plus 1 benchmark retest done again from a fresh copy at a faster clock); the rest are practice-part days. Test levels come from measuring each answer-key model's geometry, and library tests are rated below invitationals of the same size. Practice parts include Model Mania Phase 2 drawings, which edit an earlier Phase 1 part. Each day has timed blocks: full invitational and Practice Exam Library
+- **Calendar:** Day 1 to Day 42. 38 days have a full test (38 different tests; a few parts have no public answer key); the rest are practice-part days. Test levels come from measuring each answer-key model's geometry, and library tests are rated below invitationals of the same size. Practice parts include Model Mania Phase 2 drawings, which edit an earlier Phase 1 part. Each day has timed blocks: full invitational and Practice Exam Library
   tests, plus single practice parts. They get a little harder every day. The hardest tests (MIT, Lasso, MVSO and others above level 6.2) are off the calendar and stay in the Practice library. Everything is planned for **one person
   working alone**: a test's target is a strong modeler's solo time (reading, every part, the assembly; set from part
   count and level) times a novice allowance that tightens from 3.0× on day 1 to 1.3× on day 42. After 8 finished

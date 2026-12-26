@@ -14,8 +14,10 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from methods import METHODS, part_methods
 from guides import part_guides
+from more_tests import NEW_TESTS, NEW_PDIFF, NEW_DRAWINGS
 from content import DRAWINGS, MM, EXTRA, SPEED, PEL, PEL_DATA, PEL_GUIDE, PDIFF, ACADEMY, LESSON_TESTS, RESOURCES
 
+PDIFF.update(NEW_PDIFF); DRAWINGS.update(NEW_DRAWINGS)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "_build", "src")
 E = html.escape
@@ -29,14 +31,18 @@ NDAYS = 42
 # is view-only, so it can't be copied (found 2026-12-17). V-Block took its place on Day 5, and its two parts follow as
 # an extra block (EXTRA_BLOCK).
 # 2026-12-19: the student asked to cut every library test after Day 7 as too easy, so six more went and 48 days became 42.
-OFF_CALENDAR = ["hh26", "pel_lamp", "pel_valve", "pel_arbor", "pel_glue", "pel_monitor", "pel_piston", "pel_extruder", "pel_bitset", "pel_toggle"]
+OFF_CALENDAR = ["hh26", "pel_lamp", "pel_valve", "pel_arbor", "pel_glue", "pel_monitor", "pel_piston", "pel_extruder", "pel_bitset", "pel_toggle",
+                # 2026-12-26: the student found these too hard. They made room for the 12 easier tests in more_tests.py.
+                "atx", "ggso", "cornell", "usc", "rsoi", "lasso", "mvso", "rickards", "mit"]
 # Blocks whose test was swapped after the student had opened them get a new id, so the old test's clock doesn't carry over.
 NEW_ID = {"pel_vblock": "v", "haslett": "h"}
 EXTRA_BLOCK = {"pel_vblock": "hh26"}   # full test -> parts drill added at the end of its day (asked for; that day may run past 3 hours)
-# Days the student had already reached then: their practice parts stay beside the same test however the rest is packed.
-PINNED = {"pel_caster": ["tp_highlander_3"], "pel_mic": ["044"], "pel_jack": ["tp_highlander_1"], "pel_ujoint": ["041"], "pel_vblock": ["mm2017"],
-          "westottawa": ["mm2014"], "plymouth": ["mm2011"]}
-RETESTS = ["colthornet", "ggso", "carmel"]   # benchmark retests: early, middle, late (keyed tests)
+# Days the student has already reached stay exactly as they are, in this order, however the rest is packed.
+# (Day 11 was the next one to do on 2026-12-26, so it stays too.) Move this list forward before the next re-plan.
+FROZEN = [("pel_caster", ["tp_highlander_3"]), ("pel_mic", ["044"]), ("pel_jack", ["tp_highlander_1"]), ("pel_ujoint", ["041"]), ("pel_vblock", ["mm2017"]),
+          ("westottawa", ["mm2014"]), ("plymouth", ["mm2011"]), ("haslett", ["mm2015"]), ("hatch", ["mm2014p2"]), ("purdue26", ["mm2007"]), ("crank", ["007"])]
+UNRANKED = ["044", "041"]           # parts left out when Weekday Weekend parts are given their levels (keeps everyone's levels the same)
+RETESTS = ["colthornet"]            # benchmark retest of a keyed test, about two weeks later at a faster clock
 RETEST_BUMP = 1.5                   # a retest is placed (and counted) this many levels above the test: same drawings, faster clock
 M_START, M_END = 3.0, 1.3          # target = expert time x multiplier, tightening from novice to state pace
 DAY_LO, DAY_MID, DAY_HI = 70, 110, 145    # timed modeling minutes per day; REVIEW is added on top (max 3 h a day)
@@ -45,7 +51,7 @@ FINAL_DAYS = 16                     # the last 16 days all have a full test
 REVIEW = 35                         # minutes of review at the end of each day
 DAY_MAX_TOTAL = 180                 # no day (modeling + review) longer than 3 hours ...
 DAY_SLACK = 5                       # ... give or take a few minutes of rounding
-EARLY_FILL = 30                     # packing slots (about the first 24 days): each one without a practice part gets a short one
+EARLY_FILL = 19                     # packing slots after the frozen days (to about Day 24): each one without a practice part gets a short one
 WD_MIN = 4                          # Weekday Weekend parts start at site difficulty 4/10 (raised from 3 so the first weeks start harder)
 
 def od(did, wid, eid=None):
@@ -664,6 +670,8 @@ WD = {w[0]: dict(id=w[0], name=w[1], diff=w[2], url=f"https://weekdayweekend.net
                  board=f"https://weekdayweekend.net/leaderboard/{w[0]}leaderboard.html",
                  expert=(w[3] / 60 if w[4] >= 5 else w[2] * 5.0)) for w in WDWE}   # minutes; thin leaderboards -> 5 min per level
 
+TESTS.update(NEW_TESTS)
+
 # ---------------------------------------------------------------- tests you can't finish on your own are left out
 # Each of these needs a part that only existed in the tournament's own Onshape document, or has no drawing at all,
 # so the assembly can't be completed exactly. Kept here so they can come back if the missing parts turn up.
@@ -809,24 +817,32 @@ def r5(x):
 
 DAY_ADD = {}   # e.g. {2: ["049"]}: hand-picked extra parts for particular days (day 2 got 049 until the solo recalibration made it a full day)
 
+FZ = len(FROZEN)
+def pace(k):
+    """Time multiplier of the k-th day after the frozen ones (k < 0: a frozen day)."""
+    return mult((k + FZ) / (NDAYS - 1))
+
 def plan():
     """Full tests go in level order: every other day at first, then every day to the end (see slots below).
-    Single practice parts, also in level order, are split into NDAYS consecutive groups that top each day up to
+    The days in FROZEN come first and never move; everything below plans the days after them.
+    Single practice parts, also in level order, are split into consecutive groups that top each day up to
     DAY_LO..DAY_HI modeling minutes. Finally the days are put in order of difficulty."""
     reserved = {p for t in TESTS.values() for p in t.get("fallback", [])}
-    added = {pid for pids in DAY_ADD.values() for pid in pids} | {pid for pids in PINNED.values() for pid in pids}
+    added = {pid for pids in DAY_ADD.values() for pid in pids} | set(UNRANKED)
+    frozen_t, frozen_p = {t for t, _ in FROZEN}, {pid for _, pids in FROZEN for pid in pids}
     pool = [P for k, P in PARTS.items() if k not in reserved and k not in added and (P["level"] >= WD_MIN or P["src"] == "tp")]
     by_d = {}
     for P in sorted((P for P in pool if P["src"] == "wd"), key=lambda P: (P["diff"], P["expert"])):
         by_d.setdefault(P["diff"], []).append(P)
     for d, ws in by_d.items():
         for i, P in enumerate(ws): P["level"] = d + 0.9 * i / len(ws)
-    N = NDAYS
+    pool = [P for P in pool if P["id"] not in frozen_p]; added |= frozen_p
+    N = NDAYS - FZ
     # A few benchmark retests: an earlier keyed test done again from a fresh copy as a tournament run, about two weeks
     # later at that day's faster clock, so progress shows on the score sheet. Kept rare on purpose: tournaments never
     # repeat a test, and reading new drawings is the skill that wins.
     assert all(t in TESTS for t in OFF_CALENDAR), "OFF_CALENDAR names a test that doesn't exist"
-    base = sorted((t for t in TESTS if t not in OFF_CALENDAR), key=lambda t: TESTS[t]["level"])
+    base = sorted((t for t in TESTS if t not in OFF_CALENDAR and t not in frozen_t), key=lambda t: TESTS[t]["level"])
     pick = [t for t in RETESTS if t in TESTS]
     tests = sorted([(t, False) for t in base] + [(t, True) for t in pick],
                    key=lambda x: TESTS[x[0]]["level"] + (RETEST_BUMP if x[1] else 0))
@@ -849,13 +865,9 @@ def plan():
     titems = [[] for _ in range(N)]
     for d, tids in tday.items():
         for tid, rt in tids:
-            T = TESTS[tid]; m = mult(d / (N - 1)); tg = r5(T["expert"] * m)
+            T = TESTS[tid]; m = pace(d); tg = r5(T["expert"] * m)
             titems[d].append(dict(kind="retest" if rt else T["kind"], test=tid, level=T["level"] + (RETEST_BUMP if rt else 0), expert=T["expert"],
                                   mult=min(m, tg / T["expert"]), target=tg)); tmin[d] += tg
-    for d, tids in tday.items():
-        for pid in [pid for tid, rt in tids if not rt for pid in PINNED.get(tid, [])]:
-            P = PARTS[pid]; m = mult(d / (N - 1))
-            titems[d].append(dict(kind="part", part=pid, level=P["level"], expert=P["expert"], mult=m, target=max(5, int(round(P["expert"] * m)))))
     # The day packer fills days to DAY_HI modeling minutes. Sorting the days by difficulty afterwards moves some of them,
     # and every item is then timed at the pace of the day it lands on. So the packer times each slot at the pace of the
     # day that slot landed on last time and packs again, until the days stop moving (where[] = slot -> final day).
@@ -863,16 +875,16 @@ def plan():
     # beside the full tests, the easiest Weekday Weekend part is left off the calendar.
     CAP = DAY_MAX_TOTAL - REVIEW
     tot = lambda ch: sum(x["target"] for x in ch)
-    hi = [0 if any(t in PINNED and not rt for t, rt in tday.get(d, [])) else DAY_HI for d in range(N)]   # a pinned day takes nothing more
+    hi = [DAY_HI] * N
     lo = [DAY_LO] * N
     MINDAY = 105 - REVIEW   # shortest day the build accepts, in modeling minutes
     where = list(range(N))
     for _attempt in range(80):
-        mday = [mult(where[d] / (N - 1)) for d in range(N)]
+        mday = [pace(where[d]) for d in range(N)]
         tmin = [sum(r5(x["expert"] * mday[d]) for x in titems[d]) for d in range(N)]
         pitems = []
         for j, P in enumerate(parts):
-            m = mult((j + 0.5) / len(parts))
+            m = pace((j + 0.5) / len(parts) * (N - 1))
             pitems.append(dict(kind="part", part=P["id"], level=P["level"], expert=P["expert"], mult=m, target=max(5, int(round(P["expert"] * m)))))
         n = len(pitems)
         pre, preE = [0], [0]
@@ -937,10 +949,10 @@ def plan():
             for pid in pids:
                 assert all(x.get("part") != pid for ch in chunks for x in ch), f"{pid} is already on the calendar"
                 P = PARTS[pid]
-                chunks[dn - 1].append(dict(slot=None, kind="part", part=pid, level=P["level"], expert=P["expert"], mult=0, target=0))
+                chunks[dn - 1 - FZ].append(dict(slot=None, kind="part", part=pid, level=P["level"], expert=P["expert"], mult=0, target=0))
         # Every item's time allowance comes from the day it landed on, so the clock tightens every single day.
         for k, chunk in enumerate(chunks):
-            m = mult(k / (N - 1))
+            m = pace(k)
             for x in chunk:
                 T = TESTS.get(x.get("test")) if x["kind"] != "part" else None
                 if T is None:
@@ -963,13 +975,22 @@ def plan():
     # A hand-picked part takes the place of its day's own easy practice parts when the day would pass 3 hours.
     linked = {pid for pid, P in PARTS.items() if P.get("after")} | {P["after"] for P in PARTS.values() if P.get("after")}
     for dn in DAY_ADD:
-        ch = chunks[dn - 1]
+        ch = chunks[dn - 1 - FZ]
         while tot(ch) > CAP:
             own = [x for x in ch if x["kind"] == "part" and x["slot"] is not None and x["part"] not in linked]
             assert own, f"day {dn} is over {DAY_MAX_TOTAL} min with only fixed items"
             ch.remove(min(own, key=lambda x: (x["level"], x["expert"])))
     # Re-timing after the difficulty sort can leave a day a minute or three over; more than DAY_SLACK is a planning error.
     assert all(tot(ch) <= CAP + DAY_SLACK for ch in chunks), [(k + 1, tot(ch)) for k, ch in enumerate(chunks) if tot(ch) > CAP + DAY_SLACK]
+    # The frozen days go in front, built the same way as the rest.
+    front = []
+    for k, (tid, pids) in enumerate(FROZEN):
+        T = TESTS[tid]; m = pace(k - FZ); tg = r5(T["expert"] * m)
+        front.append([dict(kind=T["kind"], test=tid, level=T["level"], expert=T["expert"], mult=min(m, tg / T["expert"]), target=tg)]
+                     + [dict(kind="part", part=pid, level=PARTS[pid]["level"], expert=PARTS[pid]["expert"], mult=m,
+                             target=max(5, int(round(PARTS[pid]["expert"] * m)))) for pid in pids])
+    chunks = front + chunks
+    N = NDAYS
     days = []
     for k, chunk in enumerate(chunks):
         blocks = []
@@ -1196,7 +1217,7 @@ VER = str(int(dt.datetime.now().timestamp()))
 KIND_LABEL = {"test": "Full test", "drill": "Parts drill", "practice": "Practice parts", "retest": "Retest"}
 MARK = {"test": "lav", "drill": "amb", "practice": "mint", "retest": "amb"}
 DAYS = []      # filled by build(); used by the sidebar
-PHASES = [("Phase 1", "Foundations"), ("Phase 2", "Invitational level"), ("Phase 3", "State level and beyond")]
+PHASES = [("Phase 1", "Foundations"), ("Phase 2", "Regional level"), ("Phase 3", "Invitational level")]
 NAV = [("index.html", "Dashboard", "home"), ("calendar.html", "Calendar", "calendar"), ("practice.html", "Practice", "practice"),
        ("review.html", "Review Lab", "review"), ("academy.html", "CAD Academy", "academy"), ("tutor.html", "Claude Tutor", "tutor"),
        ("analytics.html", "Analytics", "analytics"), ("notebook.html", "Error log", "notebook"),
@@ -1338,7 +1359,9 @@ def res_cards(T, up, block_id):
     else:
         d = card("rc-draw", "📐", "Drawings", None, "See the session page.")
     # Starting document
-    if "start" in roles:
+    if T.get("given_from_key"):
+        s = card("rc-start", "🧩", "Given parts", roles["start"][1], "Model your own parts in a new document first. Then open this one and <b>Make a copy</b> for the assembly (setup steps 2–3). It also holds the answers, so only use the parts listed there.")
+    elif "start" in roles:
         s = card("rc-start", "🧩", "Starting document", roles["start"][1], "Open it, <b>Make a copy</b>, and model in your copy. " + E(roles["start"][0]) + ".")
     elif "test" in roles:
         s = card("rc-start", "🧩", "Starting document", roles["test"][1], "The test document is also where you submit: <b>Make a copy</b> and model in it.")
@@ -1574,8 +1597,8 @@ The <b>{E(T['event'])}</b> drawings are here:</p><ul class="plain src-list">{src
 def write_calendar(days):
     n = len(days)
     descs = ["Gentle full tests, the first library tests and difficulty 3–4 practice parts with generous targets. Build the habits: read the title block, assign the material, check the volume after every part.",
-             "Patterns, hole features, many-part assemblies, provided parts, the first Model Mania parts. Targets fall toward about 2× a strong modeler's time.",
-             "Unit traps, conics, sweeps, dense detail, Model Mania's drafted and shelled parts and the hardest Weekday Weekend parts, with a full test almost every day. Targets end near tournament pace, and MIT 2026 is the final exam."]
+             "Tryouts, scrimmages and smaller invitationals: two to five parts, with some parts given. Good practice for regionals. Targets fall toward about 2× a strong modeler's time.",
+             "Bigger invitational tests with more parts and denser drawings, and the hardest Weekday Weekend and Model Mania parts. Targets end near tournament pace. The state-level tests are in Practice for when you want them."]
     phases, last = "", -1
     for i, D in enumerate(days):
         ph = phase_of(i, n)
@@ -1616,8 +1639,8 @@ def write_calendar(days):
     body = f"""<main class="page">
 <section class="page-hero">
   <div class="hand kicker">Your study calendar</div>
-  <h1>{n} days to <span class="mk mint">state level</span></h1>
-  <p class="lede">Day 1 to Day {n}: start whenever you like and go one day at a time. Every day is {hm(tmin)} to {hm(tmax)} and a little harder than the one before. {n_full} days have a full test, including each of the last {tail} days, and the rest of the time is single parts from Weekday Weekend, Model Mania and Onshape's speed challenge.</p>
+  <h1>{n} days to a strong <span class="mk mint">invitational</span></h1>
+  <p class="lede">Day 1 to Day {n}: start whenever you like and go one day at a time. Every day is {hm(tmin)} to {hm(tmax)} and a little harder than the one before. {n_full} days have a full test, {f"including each of the last {tail} days, " if tail > 5 else ""}and the rest of the time is single parts from Weekday Weekend, Model Mania and Onshape's speed challenge.</p>
 </section>
 <section id="schedule">
   <div class="legend small muted"><span class="mk lav sm">Full test</span> tournament or library test incl. assembly{' <span class="mk amb sm">Parts drill</span> provided parts unavailable, so parts only' if any(B["kind"] == "drill" for D in days for B in D["blocks"]) else ''} <span class="mk mint sm">Practice parts</span> single parts</div>

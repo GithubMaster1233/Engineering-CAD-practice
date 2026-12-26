@@ -71,6 +71,18 @@ rsoi: flange revolve, flange revolve, bent, revolve, revolve
 mvso: block, block, block loft, revolve
 lasso: block, linear shell, shell loft, shell block, bent, linear bent
 mit: sweep, revolve circ, plate, revolve, shell, sweep
+mso1: mount, block revolve, revolve, revolve
+ntso: block pipe, revolve circ
+ssss: revolve block sweep, revolve
+bots: sweep, bent
+gripper: plate pipe, plate, link, block, link
+mso2: revolve shell, revolve shell, link shell, revolve
+chen: sweep shell, plate linear
+fomo: revolve, revolve circ, plate circ, linear block
+swhs26: block, plate revolve, revolve, link revolve
+pcinv: revolve, plate, block linear, revolve, revolve
+stuy: block, bent linear, sweep revolve, loft shell, block, revolve circ, revolve, pipe block
+chs: linear revolve, plate, block, mount block, loft block, plate bent, sweep loft, block linear
 pel_bitset: revolve, revolve, revolve, revolve, revolve
 pel_caster: mount bent, revolve circ
 pel_monitor: block, revolve linear, plate, pipe link

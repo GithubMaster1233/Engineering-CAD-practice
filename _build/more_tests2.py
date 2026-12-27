@@ -111,7 +111,7 @@ NEW_TESTS2 = {
    [NEWDOC + " The title blocks don't name a material: use 300 Series Stainless Steel.", GIVEN,
     "In your copy, delete the finished piston, crankshaft and rod from Piston Assembly and insert your own. Keep the Piston Cover."],
    ["A cup with a cross tube", "A crank from two plates and three rods", "An I-shaped arm between two rings"],
-   ["The two crank plates are the same, so mirror them.", "Leave the bottom notches of the piston for last."], given_from_key=True),
+   ["The two crank plates are the same, so mirror them.", "Hollow the piston and cut its bottom notches before you add the cross tube."], given_from_key=True),
 
  "spinner": T("Fidget Spinner", "CarrotSO 1", "millimeters", 3.9,
    "Seven parts, but five of them are tiny bearing parts. The spinner body and the top cap take the time, and the assembly has 59 pieces.",

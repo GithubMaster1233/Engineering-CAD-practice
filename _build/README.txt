@@ -9,7 +9,7 @@ back to browser-only profiles in localStorage.)
 
 Rebuild after editing:  python -E -P "_build\build.py"
 The build prints the schedule (day, level, target multiplier, minutes, blocks) and stops with an error if
-day levels ever go down, a day falls outside 105-180 min, or the calendar isn't exactly NDAYS (42) days.
+day levels ever go down, a day falls outside 105-180 min, or the calendar isn't exactly NDAYS (39) days.
 
 Files
   _build/more_tests.py  the 12 tests added 2026-12-26 (entries, part notes and drawing links)
@@ -34,8 +34,8 @@ Files
   assets/style.css    all styling (dark by default)
 
 How the calendar is made
-  - 42 numbered days (NDAYS), Day 1 .. Day 42, with no calendar dates: the student starts whenever they like and
-    the "current day" is the first one not finished (core.js E.curDay). Pages live in days/day-01 .. day-42.
+  - 39 numbered days (NDAYS), Day 1 .. Day 39, with no calendar dates: the student starts whenever they like and
+    the "current day" is the first one not finished (core.js E.curDay). Pages live in days/day-01 .. day-39.
     Saved clocks and answers are keyed on block ids. An id belongs to a test or set of parts, not to a day, so a re-plan
     can move blocks safely: block_ids.json keeps the ids from before 2026-12-26, newer blocks are named by content (t-mso1).
   - Each day is 70-145 min of timed modeling (DAY_LO..DAY_HI) + 35 min review, at most DAY_MAX_TOTAL (3 h) give or
@@ -56,15 +56,16 @@ How the calendar is made
     provided part loads, and PEL_DATA in content.py holds their real parts, materials and answer-key masses
     and assembly COMs (read from each answer-key document's Mass properties). If Onshape changes a key
     document, recheck it there and update PEL_DATA.
-  - Target = expert time x the DAY's multiplier, which shrinks from 3.0 (Day 1) to 1.3 (Day 42), so the clock
+  - Target = expert time x the DAY's multiplier, which shrinks from 3.0 (Day 1) to 1.3 (Day 39), so the clock
     tightens every day. On the site, targets then follow the user's own pace once 8 calendar blocks are finished
     (core.js E.paceInfo: median of time/planned target over the last 10, closing 3/4 of the gap, kept in 0.75-1.6x;
     the paceAdjust setting turns it off). Elements with data-tmin are re-labelled. build() asserts that
     day levels never go down and the multiplier never goes up.
   - Retests: RETESTS is empty since 2026-12-26 (the last one, colthornet, made room for a new test). A test named there is done
     again RETEST_BUMP (1.5) levels above the original, at a faster clock, and reuses its questions, so it never changes ELO.
-  - FROZEN lists the days the student has already reached (Days 1-11 on 2026-12-26). plan() puts them first, unchanged, and
+  - FROZEN lists the days the student has already reached (Days 1-8 on 2026-12-27; Days 9-11 and their tests hatch, purdue26 and crank were deleted that day). plan() puts them first, unchanged, and
     plans only the days after them. Add the newly finished days to it before the next re-plan.
+  - FIXED (build.py) lists every day after the frozen ones as it is; plan() packs nothing while it is filled.
   - OFF_CALENDAR: tests kept in the Practice library but not scheduled. On 2026-12-26 the nine hardest (atx, ggso, cornell,
     usc, rsoi, lasso, mvso, rickards, mit) went there to make room for the 12 easier tests in more_tests.py.
     Later that day the easy ones (level 3.6 to 3.9) and the hard ones with no answer keys (mason, utinv27, carmel) made room for

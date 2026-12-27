@@ -26,7 +26,7 @@ E = html.escape
 # The calendar is numbered Day 1 … Day NDAYS with no real dates. ID_EPOCH only seeds each day's internal date
 # (e.g. 2026-12-19-b1) that saved progress is keyed on; changing it would orphan everyone's saved progress.
 ID_EPOCH = dt.date(2026, 12, 19)
-NDAYS = 42
+NDAYS = 39
 # Library tests taken off the calendar so it ends by the student's competition (2026-12-17: Day 5 to Day 48 is Dec 17 to
 # Jan 29). They stay in the practice library. To put one back, remove it here and add a day to NDAYS.
 # hh26 is off it because its assembly can't be done: the provided cup sits in a private document, and the key document
@@ -42,6 +42,8 @@ OFF_CALENDAR += ["mso1", "ntso", "ssss", "nv", "gripper", "bots", "mso2",      #
                  "mason", "utinv27", "carmel",                                 # hard, with no answer key for any part
                  "milpitas", "gyro", "whaleso", "table", "valve", "latch",     # new, but easy or with no assembly key
                  "hoop", "padlock", "vehicle"]                                 # new, but several parts have no key
+# 2026-12-27: the student asked to delete Days 9, 10 and 11 with their tests (hatch, purdue26, crank: see EXCLUDED), so 42 days
+# became 39. Their practice parts moved to other days.
 # Saved clocks and answers are stored under a block's id, so an id belongs to what is IN the block, never to its day: a test
 # keeps its id wherever a re-plan puts it. block_ids.json holds the ids handed out up to 2026-12-26 (they look like dates);
 # everything scheduled later is named after its content. Never edit or reuse an id.
@@ -55,9 +57,21 @@ def block_id(B):
 
 EXTRA_BLOCK = {"pel_vblock": "hh26"}   # full test -> parts drill added at the end of its day (asked for; that day may run past 3 hours)
 # Days the student has already reached stay exactly as they are, in this order, however the rest is packed.
-# (Day 11 was the next one to do on 2026-12-26, so it stays too.) Move this list forward before the next re-plan.
+# (Days 1-8 were done on 2026-12-27.) Move this list forward before the next re-plan.
 FROZEN = [("pel_caster", ["tp_highlander_3"]), ("pel_mic", ["044"]), ("pel_jack", ["tp_highlander_1"]), ("pel_ujoint", ["041"]), ("pel_vblock", ["mm2017"]),
-          ("westottawa", ["mm2014"]), ("plymouth", ["mm2011"]), ("haslett", ["mm2015"]), ("hatch", ["mm2014p2"]), ("purdue26", ["mm2007"]), ("crank", ["007"])]
+          ("westottawa", ["mm2014"]), ("plymouth", ["mm2011"]), ("haslett", ["mm2015"])]
+# The days after the frozen ones, written out in order: (full test or None, practice parts). While this list is filled, plan() uses it
+# as it is and packs nothing. 2026-12-27: Days 9-11 were deleted, so the other days moved up three places with their own parts, and
+# mm2014p2, mm2007 and 007 went to days with room (043 and mm2015p2 also moved, to keep days under 3 hours).
+# To let the planner pack the days again, empty this list.
+FIXED = [
+    ("colthornet", ["009"]), ("ucsb", ["036"]), ("spinner", []), ("nv26", ["013"]), ("newtrier", ["mm2011p2"]), ("desk", ["054"]),
+    ("measure", ["021"]), ("chen", ["030"]), ("fomo", ["mm2013"]), ("swhs26", ["mm2001"]), ("swhs", ["mm2003"]), ("riohondo", ["mm2023", "043"]),
+    ("uc", ["ttt2502", "mm2024"]), (None, ["mm2005", "tp_highlander_2", "mm2012", "007"]), ("iolani", ["063"]), ("utreg", ["mm2025"]),
+    ("slhs", ["mm2010"]), ("yuso", ["mm2006"]), ("jordan", ["mm2009"]), ("trophy", ["mm2004"]), ("sharpener", ["mm2022"]), ("vise", ["os2021"]),
+    ("gull", ["mm2021", "ttt2511e"]), ("pcinv", ["059"]), (None, ["mm2012p2", "029", "038", "mm2007"]), ("multimeter", ["ttt2511a"]),
+    (None, ["mm2001p2", "019", "061", "mm2014p2"]), ("greatoak", ["cswp2"]), ("stuy", []), (None, ["mm2002", "mm2008", "mm2025p2", "mm2015p2"]),
+    ("chs", ["037"])]
 UNRANKED = ["044", "041"]           # parts left out when Weekday Weekend parts are given their levels (keeps everyone's levels the same)
 RETESTS = []                        # benchmark retests of a keyed test at a faster clock. The last one (colthornet) made room for a new test
 RETEST_BUMP = 1.5                   # a retest is placed (and counted) this many levels above the test: same drawings, faster clock
@@ -688,7 +702,10 @@ EXCLUDED = {
     "wichita": "Same clamp as the library's Glue Clamp test, which runs as a full test with its provided parts.",
     "bevel": "The baseplate, bearings, bevel gears and screws were provided only in the tournament's Onshape classroom.",
     "boyce": "Same clamp as the library's Horizontal Toggle Clamp test, which runs as a full test with its provided parts.",
-    "purdue": "Same test as Nail Clipper (purdue26), which runs with keys.",
+    "purdue": "Same test as Nail Clipper (purdue26).",
+    "hatch": "Deleted at the student's request (2026-12-27).",
+    "purdue26": "Deleted at the student's request (2026-12-27).",
+    "crank": "Deleted at the student's request (2026-12-27).",
     "boom": "The drawings are incomplete: no washer drawing, and the swivel adapter has no lengths.",
     "cu": "The drawings aren't published anywhere public (not on the Test Exchange or soinc.org), so the online site can't show them.",
     # Too easy (level under 2.5 after re-rating): two to four blocky parts with a handful of features. Not worth a day.
@@ -822,7 +839,7 @@ def r5(x):
     return int(max(10, 5 * round(x / 5)))
 
 
-DAY_ADD = {}   # e.g. {2: ["049"]}: hand-picked extra parts for particular days (day 2 got 049 until the solo recalibration made it a full day)
+DAY_ADD = {}   # e.g. {2: ["049"]}: hand-picked extra parts for particular days, used only when plan() packs the days itself
 
 FZ = len(FROZEN)
 def pace(k):
@@ -843,6 +860,7 @@ def plan():
         by_d.setdefault(P["diff"], []).append(P)
     for d, ws in by_d.items():
         for i, P in enumerate(ws): P["level"] = d + 0.9 * i / len(ws)
+    if FIXED: return lay_out([])
     pool = [P for P in pool if P["id"] not in frozen_p]; added |= frozen_p
     N = NDAYS - FZ
     # A few benchmark retests: an earlier keyed test done again from a fresh copy as a tournament run, about two weeks
@@ -989,11 +1007,15 @@ def plan():
             ch.remove(min(own, key=lambda x: (x["level"], x["expert"])))
     # Re-timing after the difficulty sort can leave a day a minute or three over; more than DAY_SLACK is a planning error.
     assert all(tot(ch) <= CAP + DAY_SLACK for ch in chunks), [(k + 1, tot(ch)) for k, ch in enumerate(chunks) if tot(ch) > CAP + DAY_SLACK]
-    # The frozen days go in front, built the same way as the rest.
+    return lay_out(chunks)
+
+def lay_out(chunks):
+    """Puts the frozen days (and FIXED, when it is filled) in front of the planned ones and turns them all into days and blocks."""
+    lvl = lambda ch: (lambda xs: sum(x["level"] * x["expert"] for x in xs) / sum(x["expert"] for x in xs))([x for x in ch if x["kind"] != "part"] or ch)
     front = []
-    for k, (tid, pids) in enumerate(FROZEN):
-        T = TESTS[tid]; m = pace(k - FZ); tg = r5(T["expert"] * m)
-        front.append([dict(kind=T["kind"], test=tid, level=T["level"], expert=T["expert"], mult=min(m, tg / T["expert"]), target=tg)]
+    for k, (tid, pids) in enumerate(FROZEN + FIXED):
+        T = TESTS[tid] if tid else dict(kind="test", level=0, expert=1); m = pace(k - FZ); tg = r5(T["expert"] * m)
+        front.append([dict(kind=T["kind"], test=tid, level=T["level"], expert=T["expert"], mult=min(m, tg / T["expert"]), target=tg)] * bool(tid)
                      + [dict(kind="part", part=pid, level=PARTS[pid]["level"], expert=PARTS[pid]["expert"], mult=m,
                              target=max(5, int(round(PARTS[pid]["expert"] * m)))) for pid in pids])
     chunks = front + chunks

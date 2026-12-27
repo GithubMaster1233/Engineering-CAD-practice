@@ -46,12 +46,9 @@ westottawa: sweep, shell
 plymouth: revolve shell, revolve, revolve pipe
 colthornet: block shell, shell revolve, shell revolve, block
 swhs: revolve sweep, revolve link, block
-hatch: plate circ, plate, plate mount
 ggso: block, linear block, block, block, sweep linear, sweep linear
 greatoak: plate block, plate, link plate, link, linear shell, circ revolve
 rickards: linear link, linear link, linear link, revolve circ, circ revolve, block, revolve, revolve
-crank: revolve plate, revolve, link, link revolve
-purdue26: bent, revolve, bent
 mason: shell block, link shell, shell link, shell link, loft revolve, link shell, sweep, loft block
 iolani: revolve block, revolve, revolve, revolve
 cornell: shell block, loft circ, circ plate, plate, plate, revolve circ

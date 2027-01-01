@@ -144,8 +144,8 @@ NEW_TESTS2 = {
 
  "measure": T("Tape Measure", "GAWHS practice test", "millimeters", 4.0,
    "Four parts of a tape measure: the wheel, lever, clip and clamp. The shell, tape and screws are given. The bent clip is the tricky one.",
-   [P("Tape Wheel", "Mahogany, Honduran", 9659.178, "The drawing and the key disagree. The drawing shows the shallow step in each face 1 deep, but the key's part has it 0.5 deep. Use 0.5."), P("Lever", "ABS", 2346.885), P("Clip", "Aluminum", 461.058), P("Clamp", "ABS", 118.874)],
-   dict(key=dict(com=(-0.7972, -11.9166, 26.7888), unit="mm"), note="Leave the given parts where they are: they're already in the key's position. Use the Parallel, Centered and Coincident notes on the assembly sheets."),
+   [P("Tape Wheel", "Mahogany, Honduran", 9659.178, "The drawing and the key disagree. The drawing shows the shallow step in each face 1 deep, but the key's part has it 0.5 deep. Use 0.5."), P("Lever", "ABS", 2346.885), P("Clip", "Aluminum", 387.642, "This volume is worked out from the drawing. The author's own part has a pad where the drawing shows a slot (461.058). The flap's slanted sides have no size on the drawing: each one goes in 2 at the bottom."), P("Clamp", "ABS", 150.549, "This volume is worked out from the drawing, which makes the plate 16 wide. The author's own part is only 13 wide (118.874).")],
+   dict(key=dict(com=(-0.7972, -11.9166, 26.7888), unit="mm"), note="Leave the given parts where they are: they're already in the key's position. Use the Parallel, Centered and Coincident notes on the assembly sheets. The key uses the author's own clip and clamp, which differ a little from the drawings, so your center of mass can be slightly off."),
    SAME(*_meas, "6220167ab94790ee9a1fe6e1", "571d7b78d7b20fb662fbf7e2"),
    [NEWDOC, GIVEN, "In your copy's Assembly 1, delete the four items named <i>Part 1</i> (they're the answers) and insert your own four parts."],
    ["Spokes with a circular pattern", "A thin bent clip", "Placing parts inside a given shell"],
